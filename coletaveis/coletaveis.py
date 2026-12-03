@@ -1,7 +1,7 @@
-import pygame
 import math
-from constants import CIANO, AMARELO, VERDE
-from utils.collision import verificar_colisao
+import pygame
+from constants import SCREEN_WIDTH, CIANO, AMARELO, VERDE
+from utils.colision import verificar_colisao
 
 
 class Coletavel:
@@ -17,7 +17,7 @@ class Coletavel:
         fase,
         cor,
         valor=1,
-        velocidade_y=0,
+        velocidade_y=0.0,
         desbloqueado=True,
         caminho_imagem=None,
     ):
@@ -25,14 +25,17 @@ class Coletavel:
         self.fase = fase  # "espaco" ou "terrestre"
         self.valor = valor
         self.cor = cor
-        self.velocidade_y = velocidade_y
+        self.velocidade_y = float(velocidade_y)
         self.desbloqueado = desbloqueado
         self.coletado = False
 
-        self.y_inicial = y
-        self.tempo = 0
+        # Garante que o item não nasça cortado nas laterais da tela
+        x_limitado = max(20, min(int(x), SCREEN_WIDTH - largura - 20))
+        self.pos_y = float(y)
+        self.y_inicial = float(y)
+        self.tempo = 0.0
 
-        self.rect = pygame.Rect(x, y, largura, altura)
+        self.rect = pygame.Rect(x_limitado, int(y), largura, altura)
         self.imagem = None
 
         if caminho_imagem:
@@ -40,12 +43,13 @@ class Coletavel:
             self.imagem = pygame.transform.scale(img, (largura, altura))
 
     def atualizar(self):
-        """Atualiza posição/animação do coletável."""
+        """Atualiza posição (descida no espaço) ou flutuação (no planeta)."""
         if self.coletado:
             return
 
         if self.velocidade_y != 0:
-            self.rect.y += self.velocidade_y
+            self.pos_y += self.velocidade_y
+            self.rect.y = int(self.pos_y)
         else:
             self.tempo += 0.08
             self.rect.y = int(self.y_inicial + math.sin(self.tempo) * 4)
@@ -77,7 +81,7 @@ class Coletavel:
 class Cristal(Coletavel):
     """Cristal de energia — coletável exclusivo da fase espacial."""
 
-    def __init__(self, x, y, velocidade_y=0, caminho_imagem=None):
+    def __init__(self, x, y, velocidade_y=2.0, caminho_imagem=None):
         super().__init__(
             x=x,
             y=y,
@@ -113,7 +117,7 @@ class Cristal(Coletavel):
 class PecaTecnologica(Coletavel):
     """Peça tecnológica — coletável exclusivo da fase espacial."""
 
-    def __init__(self, x, y, velocidade_y=0, caminho_imagem=None):
+    def __init__(self, x, y, velocidade_y=2.0, caminho_imagem=None):
         super().__init__(
             x=x,
             y=y,
@@ -142,7 +146,7 @@ class Sobrevivente(Coletavel):
             fase="terrestre",
             cor=VERDE,
             valor=1,
-            velocidade_y=0,
+            velocidade_y=0.0,
             desbloqueado=desbloqueado,
             caminho_imagem=caminho_imagem,
         )
@@ -155,7 +159,6 @@ class Sobrevivente(Coletavel):
         if self.coletado:
             return
 
-        # Cor mais apagada enquanto ainda há inimigos no planeta
         cor_atual = self.cor if self.desbloqueado else (120, 120, 120)
 
         if self.imagem:
@@ -163,5 +166,7 @@ class Sobrevivente(Coletavel):
         else:
             cabeca_centro = (self.rect.centerx, self.rect.top + 8)
             pygame.draw.circle(tela, cor_atual, cabeca_centro, 7)
-            corpo = pygame.Rect(self.rect.left + 4, self.rect.top + 16, self.rect.width - 8, 20)
+            corpo = pygame.Rect(
+                self.rect.left + 4, self.rect.top + 16, self.rect.width - 8, 20
+            )
             pygame.draw.rect(tela, cor_atual, corpo, border_radius=4)
