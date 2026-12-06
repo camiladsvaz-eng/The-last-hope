@@ -42,6 +42,7 @@ class GerenciadorColetas:
 
     def atualizar(self, jogador):
         """Atualiza coletáveis, remove os que saíram da tela e contabiliza colisões."""
+        coletas_realizadas = []
         for item in self.coletaveis[:]:
             item.atualizar()
 
@@ -55,7 +56,10 @@ class GerenciadorColetas:
                 if tipo in self.contadores:
                     self.contadores[tipo] += valor
                 self.coletaveis.remove(item)
-
+                coletas_realizadas.append(tipo)
+            
+        return coletas_realizadas    
+    
     def desenhar(self, tela):
         """Desenha todos os coletáveis ativos e o painel de contadores."""
         for item in self.coletaveis:

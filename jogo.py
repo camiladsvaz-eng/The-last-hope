@@ -136,13 +136,16 @@ class Jogo:
                 self.nave,
                 self.nave.projeteis)
             
-            # Cada ponto de dano reduz 10% da energia
-            self.energia -= dano * 10
+            # Cada ponto de dano reduz 5% da energia
+            self.energia -= dano * 5
             self.energia = max(0, self.energia)
 
             # Atualiza os coletáveis e verifica colisões com a nave
-            self.gerenciador_coletas.atualizar(self.nave)
-            
+            coletas = self.gerenciador_coletas.atualizar(self.nave)
+
+            if "peca_tecnologica" in coletas:
+                self.nave.ativar_powerup()
+
             if self.nave.rect.colliderect(self.planeta1.retangulo):
                 self.mudar_fase()
 
