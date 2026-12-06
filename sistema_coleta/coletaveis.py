@@ -165,3 +165,17 @@ class Sobrevivente(Coletavel):
             pygame.draw.circle(tela, cor_atual, cabeca_centro, 7)
             corpo = pygame.Rect(self.rect.left + 4, self.rect.top + 16, self.rect.width - 8, 20)
             pygame.draw.rect(tela, cor_atual, corpo, border_radius=4)
+
+
+class Planeta1:
+
+    def __init__(self, x, y):
+        self.retangulo = pygame.Rect(x, y, 120, 120)
+
+    def desenhar(self, tela):
+        pygame.draw.circle(
+            tela,
+            (80, 100, 180),
+            self.retangulo.center,
+            60
+        )

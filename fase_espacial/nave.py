@@ -8,7 +8,7 @@ class Nave:
         self.projeteis = []
         self.intervalo_disparo = 350
         self.ultimo_disparo = 0
-        self.imagem = pygame.image.load("fase_espacial/imagens/nave_teste.png").convert_alpha()
+        self.imagem = pygame.image.load("fase_espacial/assets/nave_teste.png").convert_alpha()
         self.imagem = pygame.transform.scale(self.imagem, (100, 100))
 
     def mover(self, teclas, largura, altura):
