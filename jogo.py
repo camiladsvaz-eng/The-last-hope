@@ -1,14 +1,12 @@
-
 import pygame
 import random
 
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
 from fase_espacial.nave import Nave
 from fase_terrestre.fase_terrestre import FaseTerrestre
-
-from sistema_coleta.coletaveis import Cristal, PecaTecnologica
+from sistema_coleta.coletaveis import Cristal, PecaTecnologica, Planeta1
 from sistema_coleta.gerenciador_coletas import GerenciadorColetas
-
+from fase_espacial.inimigos_espaciais import GerenciadorOndas
 
 class Jogo:
 
@@ -35,10 +33,15 @@ class Jogo:
 
         # Fase espacial
         self.nave = Nave(375, 500)
+        self.planeta1 = Planeta1(680, 20)
 
-        # Cronômetro da fase espacial
-        self.tempo_fase = 10
-        self.inicio_fase = pygame.time.get_ticks()
+        # Sistema de inimigos espaciais
+        self.gerenciador_ondas = GerenciadorOndas()
+
+        # Sistema de energia da nave
+        self.energia_maxima = 100
+        self.energia = self.energia_maxima
+        self.fonte_energia = pygame.font.SysFont("arial", 16, bold=True)
 
         # Sistema de coleta
         self.gerenciador_coletas = GerenciadorColetas(
@@ -122,19 +125,29 @@ class Jogo:
             self.nave.mover(
                 teclas,
                 self.largura,
-                self.altura
-            )
+                self.altura)
+
+            if teclas[pygame.K_SPACE]:
+                self.nave.disparar()
+
+            self.nave.atualizar_projeteis()
+
+            # Atualiza inimigos e verifica danos recebidos
+            dano = self.gerenciador_ondas.atualizar(
+                self.nave,
+                self.nave.projeteis)
+            
+            # Cada ponto de dano reduz 5% da energia
+            self.energia -= dano * 5
+            self.energia = max(0, self.energia)
 
             # Atualiza os coletáveis e verifica colisões com a nave
-            self.gerenciador_coletas.atualizar(self.nave)
+            coletas = self.gerenciador_coletas.atualizar(self.nave)
 
-            tempo_decorrido = (
-                pygame.time.get_ticks() - self.inicio_fase
-            ) // 1000
+            if "peca_tecnologica" in coletas:
+                self.nave.ativar_powerup()
 
-            tempo_restante = self.tempo_fase - tempo_decorrido
-
-            if tempo_restante <= 0:
+            if self.nave.rect.colliderect(self.planeta1.retangulo):
                 self.mudar_fase()
 
         elif self.fase_atual == "terrestre":
@@ -147,39 +160,55 @@ class Jogo:
 
             self.tela.fill((10, 10, 30))
 
+            self.planeta1.desenhar(self.tela)
+
             # Desenha coletáveis e painel de contagem
             self.gerenciador_coletas.desenhar(self.tela)
 
             # Desenha a nave
             self.nave.desenhar(self.tela)
 
-            tempo_decorrido = (
-                pygame.time.get_ticks() - self.inicio_fase
-            ) // 1000
+            # Desenha os disparos da nave
+            self.nave.desenhar_projeteis(self.tela)
 
-            tempo_restante = max(
-                0,
-                self.tempo_fase - tempo_decorrido
-            )
+            # Desenha inimigos, chefe e projéteis inimigos
+            self.gerenciador_ondas.desenhar(self.tela)
 
-            fonte = pygame.font.Font(None, 36)
-
-            texto = fonte.render(
-                f"Tempo: {tempo_restante}s",
-                True,
-                (255, 255, 255)
-            )
-
-            # Cronômetro no canto superior direito
-            posicao_x = self.largura - texto.get_width() - 20
-
-            self.tela.blit(texto, (posicao_x, 20))
+            # Desenha a barra de energia
+            self.desenhar_barra_energia()
 
         elif self.fase_atual == "terrestre":
 
             self.fase_terrestre.desenhar(self.tela)
 
         pygame.display.flip()
+
+    def desenhar_barra_energia(self):
+        # Texto da energia
+        texto = self.fonte_energia.render(
+            f"ENERGIA: {self.energia}%", True, (255, 255, 255)
+        )
+        self.tela.blit(texto, (22, 170))
+
+        # Fundo da barra
+        pygame.draw.rect(self.tela, (70, 70, 70), (22, 195, 200, 20))
+
+        # Preenchimento proporcional à energia
+        largura_preenchida = int(200 * self.energia / self.energia_maxima)
+
+        if self.energia > 60:
+            cor = (0, 200, 0)
+        elif self.energia > 30:
+            cor = (255, 200, 0)
+        else:
+            cor = (220, 0, 0)
+
+        pygame.draw.rect(
+            self.tela, cor, (22, 195, largura_preenchida, 20)
+        )
+
+        # Contorno da barra
+        pygame.draw.rect(self.tela, (255, 255, 255), (22, 195, 200, 20), 2)
 
     def executar(self):
 
@@ -194,19 +223,3 @@ class Jogo:
             self.relogio.tick(self.fps)
 
         pygame.quit()
-
-    def verificar_tempo(self):
-
-        tempo_atual = pygame.time.get_ticks()
-
-        tempo_decorrido = (
-            tempo_atual - self.inicio_fase
-        ) // 1000
-
-        tempo_restante = self.tempo_fase - tempo_decorrido
-
-        if tempo_restante <= 0:
-            print("Tempo esgotado! Próxima fase...")
-            self.rodando = False
-
-        return tempo_restante
