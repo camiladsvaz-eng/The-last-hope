@@ -6,7 +6,7 @@ from .personagem import Personagem
 
 class Jogador(Personagem):
     def __init__(self, x, y):
-        super().__init__(x, y, 96, 96, 5, 100)
+        super().__init__(x, y, 126, 126, 5, 100)
 
         # Velocidade de corrida
         self.velocidade_corrida = 8
@@ -46,12 +46,72 @@ class Jogador(Personagem):
 
     # Comando de ataque
     def atacar(self):
-        if not self.atacando:
+        if not self.atacando and self.esta_vivo():
             self.atacando = True
             self.definir_animacao("attack", loop=False)
+            return True
+
+        return False
+
+    # Colisao exclusiva do jogador com a mascara
+    def aplicar_gravidade_mascara(self, mascara, chao):
+        margem_lateral = 45
+        margem_inferior = 44
+
+        posicao_anterior = self.rect.copy()
+
+        self.velocidade_y += self.gravidade
+        self.rect.y += round(self.velocidade_y)
+
+        self.no_chao = False
+
+        # Colisao com o chao
+        if self.velocidade_y >= 0:
+            if (
+                posicao_anterior.bottom <= chao.top
+                and self.rect.bottom >= chao.top
+            ):
+                self.rect.bottom = chao.top
+                self.velocidade_y = 0
+                self.no_chao = True
+
+        # Colisao com as plataformas
+        if self.velocidade_y >= 0:
+            inicio_y = max(
+                0,
+                posicao_anterior.bottom - margem_inferior
+            )
+
+            fim_y = min(
+                mascara.get_height() - 1,
+                self.rect.bottom - margem_inferior
+            )
+
+            inicio_x = max(0, self.rect.left + margem_lateral)
+            fim_x = min(
+                mascara.get_width(),
+                self.rect.right - margem_lateral
+            )
+
+            for y in range(inicio_y, fim_y + 1):
+                encontrou = False
+
+                for x in range(inicio_x, fim_x):
+                    if mascara.get_at((x, y)).a > 0:
+                        encontrou = True
+                        break
+
+                if encontrou:
+                    self.rect.bottom = y + margem_inferior
+                    self.velocidade_y = 0
+                    self.no_chao = True
+                    break
 
     # Atualizacao do jogador
-    def atualizar(self, teclas, plataformas):
+    def atualizar(self, teclas, plataformas, mascara_colisao, chao):
+        if not self.esta_vivo():
+            return
+
         direcao = 0
 
         # Movimentacao
@@ -69,7 +129,7 @@ class Jogador(Personagem):
 
         # Movimento e gravidade
         self.mover_horizontal(direcao, plataformas)
-        self.aplicar_gravidade(plataformas)
+        self.aplicar_gravidade_mascara(mascara_colisao, chao)
 
         # Escolha da animacao
         if not self.atacando:
@@ -88,4 +148,3 @@ class Jogador(Personagem):
         if self.atacando and self.animacao_finalizada:
             self.atacando = False
             self.definir_animacao("idle")
-

@@ -25,7 +25,7 @@ class InimigoTerrestre:
         self.morrendo = False
         self.morto = False
 
-        self.distancia_ataque = 15
+        self.distancia_ataque = 10
 
         self.rect = pygame.Rect(
             self.x,
@@ -217,7 +217,7 @@ class InimigoTerrestre:
             and not self.dano_aplicado
         ):
 
-            area_dano = self.rect.inflate(60, 20)
+            area_dano = self.rect.inflate(60, 5)
 
             if area_dano.colliderect(jogador.rect):
                 jogador.receber_dano(self.dano)
@@ -303,5 +303,5 @@ class InimigoTerrestre:
 
             tela.blit(
                 imagem,
-                (self.rect.x, self.rect.y - 10)
+                (self.rect.x, self.rect.y - 22.5)
             )

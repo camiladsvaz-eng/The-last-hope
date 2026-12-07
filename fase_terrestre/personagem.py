@@ -73,12 +73,48 @@ class Personagem:
 
         # Guarda a posição anterior
         posicao_anterior = self.rect.copy()
+       
+    # Gravidade e colisoes verticais
+    def aplicar_gravidade(self, plataformas=None):
+        if plataformas is None:
+            plataformas = []
 
-        # Aplica gravidade
+        if self.pulo_solicitado and self.no_chao:
+            self.velocidade_y = self.forca_pulo
+            self.no_chao = False
+            self.pulo_solicitado = False
+
+        posicao_anterior = self.rect.copy()
+
         self.velocidade_y += self.gravidade
         self.rect.y += round(self.velocidade_y)
 
         self.no_chao = False
+
+        for plataforma in plataformas:
+
+            # Colisao ao cair
+            if (
+                self.velocidade_y >= 0
+                and posicao_anterior.bottom <= plataforma.top
+                and self.rect.bottom >= plataforma.top
+                and self.rect.right > plataforma.left
+                and self.rect.left < plataforma.right
+            ):
+                self.rect.bottom = plataforma.top
+                self.velocidade_y = 0
+                self.no_chao = True
+
+            # Colisao ao subir
+            elif (
+                self.velocidade_y < 0
+                and posicao_anterior.top >= plataforma.bottom
+                and self.rect.top <= plataforma.bottom
+                and self.rect.right > plataforma.left
+                and self.rect.left < plataforma.right
+            ):
+                self.rect.top = plataforma.bottom
+                self.velocidade_y = 0
 
         # Verifica colisões
         for plataforma in plataformas:
@@ -95,6 +131,47 @@ class Personagem:
                     self.rect.top = plataforma.bottom
                     self.velocidade_y = 0
 
+    # Gravidade e colisao usando mascara de pixels
+    def aplicar_gravidade_mascara(self, mascara, chao):
+        posicao_anterior = self.rect.copy()
+
+        self.velocidade_y += self.gravidade
+        self.rect.y += round(self.velocidade_y)
+
+        self.no_chao = False
+
+        # Colisao com o chao
+        if self.velocidade_y >= 0:
+            if (
+                posicao_anterior.bottom <= chao.top
+                and self.rect.bottom >= chao.top
+            ):
+                self.rect.bottom = chao.top
+                self.velocidade_y = 0
+                self.no_chao = True
+
+        # Colisao com as plataformas da mascara
+        if self.velocidade_y >= 0:
+            inicio_y = max(0, posicao_anterior.bottom)
+            fim_y = min(mascara.get_height() - 1, self.rect.bottom)
+
+            inicio_x = max(0, self.rect.left)
+            fim_x = min(mascara.get_width(), self.rect.right)
+
+            for y in range(inicio_y, fim_y + 1):
+                encontrou = False
+
+                for x in range(inicio_x, fim_x):
+                    if mascara.get_at((x, y)).a > 0:
+                        encontrou = True
+                        break
+
+                if encontrou:
+                    self.rect.bottom = y
+                    self.velocidade_y = 0
+                    self.no_chao = True
+                    break
+                
     # Carregamento de spritesheets
     def carregar_animacao(self, nome, imagem, largura_quadro, altura_quadro, linha=0):
         spritesheet = pygame.image.load(imagem).convert_alpha()

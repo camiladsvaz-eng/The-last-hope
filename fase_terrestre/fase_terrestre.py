@@ -26,56 +26,34 @@ class FaseTerrestre:
         )
 
         # Definição da altura do chão
-        altura_chao = int(altura_tela * 0.90)
+        altura_chao = int(altura_tela * 0.929)
 
-        # Plataformas do cenário
-        self.plataformas = [
-            # Chão
-            pygame.Rect(
-                0,
-                altura_chao,
-                largura_tela,
-                altura_tela - altura_chao
-            ),
+         # Carregamento da máscara de colisão
+        self.mascara_colisao = pygame.image.load(
+            str(pasta_imagens / "mascara_colisao.png")
+        ).convert_alpha()
 
-            # Primeira plataforma
-            pygame.Rect(
-                int(largura_tela * 0.025),
-                int(altura_tela * 0.73),
-                int(largura_tela * 0.19),
-                16
-            ),
+        self.mascara_colisao = pygame.transform.scale(
+            self.mascara_colisao,
+            (largura_tela, altura_tela)
+        )
 
-            # Segunda plataforma
-            pygame.Rect(
-                int(largura_tela * 0.24),
-                int(altura_tela * 0.57),
-                int(largura_tela * 0.18),
-                16
-            ),
-
-            # Terceira plataforma
-            pygame.Rect(
-                int(largura_tela * 0.47),
-                int(altura_tela * 0.44),
-                int(largura_tela * 0.18),
-                16
-            ),
-
-            # Plataforma final
-            pygame.Rect(
-                int(largura_tela * 0.74),
-                int(altura_tela * 0.35),
-                int(largura_tela * 0.24),
-                16
-            )
-        ]
+        self.chao = pygame.Rect(
+            0,
+            altura_chao,
+            largura_tela,
+            2
+        )
+        # Lista de colisões físicas dos inimigos e movimentação
+        self.plataformas = [self.chao]
 
         # Criação do jogador
         self.jogador = Jogador(
             80,
-            altura_chao - 96
+            altura_chao - 126
         )
+        self.fonte_vida = pygame.font.Font(None, 30)
+
         # Criação do gerenciador de inimigos
         self.gerenciador_inimigos = GerenciadorInimigos()
         self.sobreviventes_desbloqueados = False
@@ -107,42 +85,10 @@ class FaseTerrestre:
 
             if evento.key == pygame.K_SPACE:
                 self.jogador.pular()
-                
+
             elif evento.key == pygame.K_RETURN:
-                self.jogador.atacar()
-                self.aplicar_dano_inimigos()
-
-    # Atualiza os elementos da fase
-    def atualizar(self):
-        teclas = pygame.key.get_pressed()
-
-        self.jogador.atualizar(teclas, self.plataformas)
-
-        self.gerenciador_inimigos.atualizar(
-            self.largura_tela,
-            self.plataformas
-        )
-       
-        for inimigo in self.gerenciador_inimigos.inimigos:
-
-            if inimigo.esta_vivo():
-                inimigo.atacar_jogador(self.jogador)
-
-        if (
-            self.gerenciador_inimigos.todos_derrotados()
-            and not self.sobreviventes_desbloqueados
-        ):
-            self.gerenciador_coletas.desbloquear_sobreviventes()
-            self.sobreviventes_desbloqueados = True
-
-    # Desenha o cenário
-    def desenhar(self, tela):
-        tela.blit(self.fundo, (0, 0))
-
-        # Desenho do jogador
-        self.jogador.desenhar(tela)
-
-        self.gerenciador_inimigos.desenhar(tela)
+                if self.jogador.atacar():
+                    self.aplicar_dano_inimigos()
 
     def aplicar_dano_inimigos(self):
         largura_ataque = 80
@@ -164,9 +110,105 @@ class FaseTerrestre:
             )
 
         for inimigo in self.gerenciador_inimigos.inimigos:
-            if (
-                inimigo.esta_vivo()
-                and area_ataque.colliderect(inimigo.rect)
-            ):
+            if inimigo.esta_vivo() and area_ataque.colliderect(inimigo.rect):
                 inimigo.receber_dano(50)
                 print("Inimigo recebeu dano! Vida:", inimigo.vida)
+
+    # Atualiza os elementos da fase
+    def atualizar(self):
+        if not self.jogador.esta_vivo():
+            return
+
+        teclas = pygame.key.get_pressed()
+
+        self.jogador.atualizar(
+            teclas,
+            self.plataformas,
+            self.mascara_colisao,
+            self.chao
+        )
+        # Impede o jogador de sair pelas laterais da tela
+        if self.jogador.rect.left < -45:
+            self.jogador.rect.left = -45
+
+        if self.jogador.rect.right > self.largura_tela + 45:
+            self.jogador.rect.right = self.largura_tela + 45
+
+        self.gerenciador_inimigos.atualizar(
+            self.largura_tela,
+            self.plataformas
+        )
+
+        for inimigo in self.gerenciador_inimigos.inimigos:
+            if inimigo.esta_vivo():
+                inimigo.atacar_jogador(self.jogador)
+
+        if (
+            self.gerenciador_inimigos.todos_derrotados()
+            and not self.sobreviventes_desbloqueados
+        ):
+            self.gerenciador_coletas.desbloquear_sobreviventes()
+            self.sobreviventes_desbloqueados = True
+
+    # Desenha o cenário
+    def desenhar(self, tela):
+        tela.blit(self.fundo, (0, 0))
+
+        # Desenho do jogador
+        if self.jogador.esta_vivo():
+            self.jogador.desenhar(tela)
+
+        self.gerenciador_inimigos.desenhar(tela)
+
+        # Barra de vida
+        largura_barra = 200
+        altura_barra = 22
+
+        pygame.draw.rect(
+            tela,
+            (60, 0, 0),
+            (20, 20, largura_barra, altura_barra)
+        )
+
+        largura_vida = int(
+            largura_barra * self.jogador.vida / self.jogador.vida_maxima
+        )
+
+        if largura_vida > 0:
+            pygame.draw.rect(
+                tela,
+                (30, 220, 60),
+                (20, 20, largura_vida, altura_barra)
+            )
+
+        pygame.draw.rect(
+            tela,
+            (255, 255, 255),
+            (20, 20, largura_barra, altura_barra),
+            2
+        )
+
+        texto_vida = self.fonte_vida.render(
+            f"Vida: {self.jogador.vida}/{self.jogador.vida_maxima}",
+            True,
+            (255, 255, 255)
+        )
+
+        tela.blit(texto_vida, (20, 48))
+
+        # Tela de derrota
+        if not self.jogador.esta_vivo():
+            fonte = pygame.font.Font(None, 80)
+
+            texto = fonte.render(
+                "DERROTADO",
+                True,
+                (255, 50, 50)
+            )
+
+            tela.blit(
+                texto,
+                texto.get_rect(
+                    center=(self.largura_tela // 2, self.altura_tela // 2)
+                )
+            )
