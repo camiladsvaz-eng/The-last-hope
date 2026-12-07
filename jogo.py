@@ -7,6 +7,8 @@ from fase_terrestre.fase_terrestre import FaseTerrestre
 from sistema_coleta.coletaveis import Cristal, PecaTecnologica, Planeta1
 from sistema_coleta.gerenciador_coletas import GerenciadorColetas
 from fase_espacial.inimigos_espaciais import GerenciadorOndas
+from menu import Menu
+from tela_derrota import TelaDerrota
 
 class Jogo:
 
@@ -29,7 +31,14 @@ class Jogo:
         self.rodando = True
 
         # Controle das fases
-        self.fase_atual = "espacial"
+        self.fase_atual = "menu"
+        
+
+        # Tela inicial
+        self.menu = Menu(self.tela)
+
+        # Tela de derrota
+        self.tela_derrota = TelaDerrota(self.tela)
 
         # Fase espacial
         self.nave = Nave(375, 500)
@@ -84,6 +93,41 @@ class Jogo:
 
             self.gerenciador_coletas.adicionar_coletavel(peca)
 
+    
+   
+    def reiniciar_partida(self):
+
+        print("Reiniciando THE LAST HOPE...")
+
+        # Volta para a fase espacial
+        self.fase_atual = "espacial"
+
+        # Recria a nave
+        self.nave = Nave(375, 500)
+
+        # Recria o planeta
+        self.planeta1 = Planeta1(680, 20)
+
+        # Reinicia os inimigos espaciais
+        self.gerenciador_ondas = GerenciadorOndas()
+
+        # Restaura a energia
+        self.energia = self.energia_maxima
+
+        # Recria o sistema de coletas
+        self.gerenciador_coletas = GerenciadorColetas(
+            fase_inicial="espaco",
+            altura_tela=self.altura
+        )
+
+        # Cria novamente os coletáveis espaciais
+        self.iniciar_coletas_espaciais()
+
+        # Descarta a fase terrestre anterior
+        self.fase_terrestre = None
+
+        print("Partida reiniciada com sucesso!")
+
     def processar_eventos(self):
 
         for evento in pygame.event.get():
@@ -96,8 +140,23 @@ class Jogo:
                 if evento.key == pygame.K_ESCAPE:
                     self.rodando = False
 
-            if self.fase_atual == "terrestre":
+            # Eventos da tela inicial
+            if self.fase_atual == "menu":
+
+                if self.menu.tratar_eventos(evento):
+                    self.fase_atual = "espacial"
+
+            # Eventos da fase terrestre
+            elif self.fase_atual == "terrestre":
+
                 self.fase_terrestre.tratar_eventos(evento)
+
+            # Eventos da tela de derrota
+            elif self.fase_atual == "derrota":
+
+                if self.tela_derrota.tratar_eventos(evento):
+                    self.reiniciar_partida()
+
 
     def mudar_fase(self):
 
@@ -117,6 +176,10 @@ class Jogo:
             )
 
     def atualizar(self):
+        
+
+        if self.fase_atual == "menu":
+            return
 
         if self.fase_atual == "espacial":
 
@@ -154,9 +217,18 @@ class Jogo:
 
             self.fase_terrestre.atualizar()
 
+            # Verifica se o jogador foi derrotado
+            if not self.fase_terrestre.jogador.esta_vivo():
+
+                self.fase_atual = "derrota"
+
     def desenhar(self):
 
-        if self.fase_atual == "espacial":
+        if self.fase_atual == "menu":
+
+            self.menu.desenhar()
+
+        elif self.fase_atual == "espacial":
 
             self.tela.fill((10, 10, 30))
 
@@ -180,6 +252,10 @@ class Jogo:
         elif self.fase_atual == "terrestre":
 
             self.fase_terrestre.desenhar(self.tela)
+
+        elif self.fase_atual == "derrota":
+
+            self.tela_derrota.desenhar()
 
         pygame.display.flip()
 

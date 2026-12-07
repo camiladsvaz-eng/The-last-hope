@@ -196,19 +196,4 @@ class FaseTerrestre:
 
         tela.blit(texto_vida, (20, 48))
 
-        # Tela de derrota
-        if not self.jogador.esta_vivo():
-            fonte = pygame.font.Font(None, 80)
-
-            texto = fonte.render(
-                "DERROTADO",
-                True,
-                (255, 50, 50)
-            )
-
-            tela.blit(
-                texto,
-                texto.get_rect(
-                    center=(self.largura_tela // 2, self.altura_tela // 2)
-                )
-            )
+        
