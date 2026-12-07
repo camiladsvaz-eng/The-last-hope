@@ -24,6 +24,7 @@ class InimigoTerrestre:
 
         self.morrendo = False
         self.morto = False
+        self.aparecendo = True
 
         self.distancia_ataque = 10
 
@@ -99,8 +100,13 @@ class InimigoTerrestre:
 
             self.animacoes[nome] = quadros
 
+        # Animação de aparecimento: morte reproduzida ao contrário
+        self.animacoes["aparecer"] = list(
+            reversed(self.animacoes["morrer"])
+)
+
         # Animação inicial
-        self.animacao_atual = "andar"
+        self.animacao_atual = "aparecer"
         self.quadro_atual = 0
 
         # Velocidade de cada animação (milissegundos)
@@ -108,16 +114,47 @@ class InimigoTerrestre:
             "andar": 120,
             "correr": 80,
             "atacar": 90,
-            "morrer": 150
+            "morrer": 150,
+            "aparecer": 150
         }
 
         self.intervalo_animacao = self.velocidades_animacao["andar"]
         self.ultimo_update_animacao = pygame.time.get_ticks()
 
+        # Separa o brilho do golpe para desenhá-lo na frente
+        self.efeitos_ataque = []
+
+        for quadro in self.animacoes["atacar"]:
+
+            efeito = pygame.Surface(
+                (self.largura, self.altura),
+                pygame.SRCALPHA
+            )
+
+            for x in range(self.largura):
+                for y in range(self.altura):
+
+                    r, g, b, a = quadro.get_at((x, y))
+
+                    # Seleciona os pixels claros do efeito
+                    if (
+                        a > 0
+                        and r >= 170
+                        and g >= 70
+                        and b >= 70
+                        and r > g * 1.15
+                    ):
+                        efeito.set_at(
+                            (x, y),
+                            (r, g, b, a)
+                        )
+
+            self.efeitos_ataque.append(efeito)
+
     # Movimentação do inimigo
     def mover(self, largura_tela, plataformas):
 
-        if self.atacando or self.morrendo:
+        if self.atacando or self.morrendo or self.aparecendo:
             self.atualizar_animacao()
             return
         
@@ -174,7 +211,7 @@ class InimigoTerrestre:
     # Ataque ao jogador
     def atacar_jogador(self, jogador):
 
-        if self.morrendo or self.morto:
+        if self.morrendo or self.morto or self.aparecendo:
             return
 
         if not jogador.esta_vivo():
@@ -250,7 +287,12 @@ class InimigoTerrestre:
 
             else:
 
-                if self.morrendo:
+                if self.aparecendo:
+                    self.aparecendo = False
+                    self.animacao_atual = "andar"
+                    self.quadro_atual = 0
+
+                elif self.morrendo:
                     self.morrendo = False
                     self.morto = True
 
@@ -265,7 +307,7 @@ class InimigoTerrestre:
     # Recebe dano
     def receber_dano(self, dano):
 
-        if self.morrendo or self.morto:
+        if self.morrendo or self.morto or self.aparecendo:
             return
 
         self.vida -= dano
@@ -288,20 +330,39 @@ class InimigoTerrestre:
     # Desenha o inimigo
     def desenhar(self, tela):
 
-        if self.esta_vivo():
+        if not self.esta_vivo():
+            return
 
-            imagem = self.animacoes[
-                self.animacao_atual
-            ][self.quadro_atual]
+        imagem = self.animacoes[
+            self.animacao_atual
+        ][self.quadro_atual]
 
-            if self.direcao == -1:
-                imagem = pygame.transform.flip(
-                    imagem,
-                    True,
-                    False
+        efeito = None
+
+        # Obtém o efeito correspondente ao quadro do ataque
+        if self.atacando:
+            efeito = self.efeitos_ataque[self.quadro_atual]
+
+        # Vira o inimigo e o efeito conforme a direção
+        if self.direcao == -1:
+
+            imagem = pygame.transform.flip(
+                imagem, True, False
+            )
+
+            if efeito is not None:
+                efeito = pygame.transform.flip(
+                    efeito, True, False
                 )
 
-            tela.blit(
-                imagem,
-                (self.rect.x, self.rect.y - 22.5)
-            )
+        posicao = (
+            self.rect.x,
+            self.rect.y - 22.5
+        )
+
+        # Primeiro desenha o inimigo
+        tela.blit(imagem, posicao)
+
+        # Depois desenha o brilho do golpe por cima
+        if efeito is not None:
+            tela.blit(efeito, posicao)

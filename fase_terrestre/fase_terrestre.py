@@ -1,5 +1,5 @@
-
 import pygame
+import random
 from pathlib import Path
 from .jogador import Jogador
 from .gerenciador_inimigos import GerenciadorInimigos
@@ -27,6 +27,8 @@ class FaseTerrestre:
 
         # Definição da altura do chão
         altura_chao = int(altura_tela * 0.929)
+
+        self.altura_chao = altura_chao
 
          # Carregamento da máscara de colisão
         self.mascara_colisao = pygame.image.load(
@@ -58,12 +60,13 @@ class FaseTerrestre:
         self.gerenciador_inimigos = GerenciadorInimigos()
         self.sobreviventes_desbloqueados = False
 
-        # Criação dos inimigos
-        inimigo1 = InimigoTerrestre(300, altura_chao - 96)
-        inimigo2 = InimigoTerrestre(600, altura_chao - 96)
+        # Sistema de aparecimento aleatório
+        self.total_inimigos = 6
+        self.inimigos_criados = 0
 
-        self.gerenciador_inimigos.adicionar_inimigo(inimigo1)
-        self.gerenciador_inimigos.adicionar_inimigo(inimigo2)
+        self.max_inimigos_vivos = 3
+
+        self.proximo_spawn = pygame.time.get_ticks() + 500
 
         # Criação dos sobreviventes
         sobrevivente1 = Sobrevivente(
@@ -144,12 +147,36 @@ class FaseTerrestre:
                 inimigo.atacar_jogador(self.jogador)
 
         if (
-            self.gerenciador_inimigos.todos_derrotados()
+            self.inimigos_criados >= self.total_inimigos
+            and self.gerenciador_inimigos.todos_derrotados()
             and not self.sobreviventes_desbloqueados
         ):
             self.gerenciador_coletas.desbloquear_sobreviventes()
             self.sobreviventes_desbloqueados = True
 
+        tempo_atual = pygame.time.get_ticks()
+
+        inimigos_vivos = sum(
+            1 for inimigo in self.gerenciador_inimigos.inimigos
+            if inimigo.esta_vivo()
+        )
+
+        if (
+            self.inimigos_criados < self.total_inimigos
+            and inimigos_vivos < self.max_inimigos_vivos
+            and tempo_atual >= self.proximo_spawn
+        ):
+            self.spawn_inimigo()
+
+            intervalo = max(
+                1500,
+                4500 - (self.inimigos_criados // 2) * 500
+            )
+
+            self.proximo_spawn = (
+                pygame.time.get_ticks() + random.randint(1000, intervalo)
+            )
+            
     # Desenha o cenário
     def desenhar(self, tela):
         tela.blit(self.fundo, (0, 0))
@@ -196,4 +223,39 @@ class FaseTerrestre:
 
         tela.blit(texto_vida, (20, 48))
 
-        
+    def spawn_inimigo(self):
+
+        # Conta apenas os inimigos ainda vivos
+        vivos = sum(
+            1 for inimigo in self.gerenciador_inimigos.inimigos
+            if inimigo.esta_vivo()
+        )
+
+        if vivos >= self.max_inimigos_vivos:
+            return
+
+        if self.inimigos_criados >= self.total_inimigos:
+            return
+
+        # Posição aleatória
+        for tentativa in range(30):
+            x = random.randint(40, self.largura_tela - 136)
+
+            if abs(x - self.jogador.rect.x) >= 250:
+                break
+        else:
+            # Se não encontrar uma posição distante, usa o lado oposto
+            if self.jogador.rect.centerx < self.largura_tela // 2:
+                x = self.largura_tela - 136
+            else:
+                x = 40
+
+        y = self.altura_chao - 96
+
+        inimigo = InimigoTerrestre(x, y)
+
+        self.gerenciador_inimigos.adicionar_inimigo(inimigo)
+
+        self.inimigos_criados += 1
+
+        print("Novo inimigo apareceu!")
