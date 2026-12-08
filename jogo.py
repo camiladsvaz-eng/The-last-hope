@@ -207,10 +207,15 @@ class Jogo:
             # Atualiza os coletáveis e verifica colisões com a nave
             coletas = self.gerenciador_coletas.atualizar(self.nave)
 
+            # Cristais recuperam 3% da energia
+            if "cristal" in coletas:
+                self.energia = min(self.energia_maxima, self.energia + 3)
+
             if "peca_tecnologica" in coletas:
                 self.nave.ativar_powerup()
 
-            if self.nave.rect.colliderect(self.planeta1.retangulo):
+            if (self.nave.rect.colliderect(self.planeta1.retangulo)
+                    and self.gerenciador_ondas.chefe_derrotado):
                 self.mudar_fase()
 
         elif self.fase_atual == "terrestre":
