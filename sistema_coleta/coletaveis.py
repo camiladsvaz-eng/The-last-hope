@@ -334,8 +334,6 @@ class Sobrevivente(Coletavel):
 
         tela.blit(imagem, posicao)
 
-
-
 class Planeta1:
 
     def __init__(self, x, y):
@@ -354,6 +352,21 @@ class Planeta1:
             imagem,
             (120, 120)
         )
+
+        # Configurações da flutuação
+        self.y_inicial = y
+        self.tempo = 0
+        self.amplitude = 4
+        self.velocidade_flutuacao = 0.04
+
+    def atualizar(self):
+        import math
+
+        self.tempo += self.velocidade_flutuacao
+
+        deslocamento = self.amplitude * math.sin(self.tempo)
+
+        self.retangulo.y = int(self.y_inicial + deslocamento)
 
     def desenhar(self, tela):
         tela.blit(self.imagem, self.retangulo)

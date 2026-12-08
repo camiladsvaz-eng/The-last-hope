@@ -198,6 +198,8 @@ class Jogo:
 
         if self.fase_atual == "espacial":
 
+            self.planeta1.atualizar()
+
             teclas = pygame.key.get_pressed()
 
             self.nave.mover(
@@ -225,6 +227,11 @@ class Jogo:
             # Cristais recuperam 3% da energia
             if "cristal" in coletas:
                 self.energia = min(self.energia_maxima, self.energia + 3)
+
+            # Verifica se a nave foi destruída
+            if self.energia <= 0:
+                self.fase_atual = "derrota"
+                return
 
             if "peca_tecnologica" in coletas:
                 self.nave.ativar_powerup()
