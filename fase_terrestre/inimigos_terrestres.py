@@ -25,6 +25,7 @@ class InimigoTerrestre:
         self.morrendo = False
         self.morto = False
         self.aparecendo = True
+        self.drop_gerado = False
 
         self.distancia_ataque = 10
 
@@ -318,6 +319,7 @@ class InimigoTerrestre:
 
             self.atacando = False
             self.morrendo = True
+            self.posicao_drop = self.rect.midbottom
 
             self.animacao_atual = "morrer"
             self.quadro_atual = 0

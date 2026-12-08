@@ -51,8 +51,8 @@ class NaveInimiga:
         self,
         x,
         y,
-        largura=44,
-        altura=38,
+        largura=55,
+        altura=48,
         vida=2,
         velocidade_x=2.2,
         velocidade_y=1.2,
@@ -126,11 +126,12 @@ class NaveInimiga:
 
 
 class ChefeEspacial(NaveInimiga):
-    """Chefe espacial com entrada invulner├ível, barra de vida e modo f├║ria."""
+    """Chefe espacial com entrada invulnerável, barra de vida e modo fúria."""
 
     def __init__(self, caminho_imagem=None):
-        largura = 150
-        altura = 80
+        largura = 300
+        altura = 160
+
         super().__init__(
             x=(SCREEN_WIDTH - largura) // 2,
             y=-altura,
@@ -143,6 +144,15 @@ class ChefeEspacial(NaveInimiga):
             cor=MAGENTA,
             caminho_imagem=caminho_imagem,
         )
+
+        # Retângulo de colisão menor que a imagem
+        self.rect_colisao = pygame.Rect(
+            self.rect.x + 25,
+            self.rect.y + 15,
+            self.rect.width - 50,
+            self.rect.height - 30
+        )
+
         self.y_alvo = 70
         self.entrando = True
         self.modo_furia = False
@@ -155,13 +165,14 @@ class ChefeEspacial(NaveInimiga):
         if self.entrando:
             self.pos_y += self.velocidade_y
             self.rect.y = int(self.pos_y)
+            self.rect_colisao.center = self.rect.center
             if self.rect.y >= self.y_alvo:
                 self.rect.y = self.y_alvo
                 self.pos_y = float(self.y_alvo)
                 self.entrando = False
             return
 
-        # Ativa modo f├║ria ao atingir metade da vida
+        # Ativa modo fúria ao atingir metade da vida
         if not self.modo_furia and self.vida <= self.vida_maxima // 2:
             self.modo_furia = True
             self.velocidade_x = 5.4 if self.velocidade_x > 0 else -5.4
@@ -169,6 +180,7 @@ class ChefeEspacial(NaveInimiga):
 
         self.pos_x += self.velocidade_x
         self.rect.x = int(self.pos_x)
+        self.rect_colisao.center = self.rect.center
 
         if self.rect.left <= 20:
             self.rect.left = 20
@@ -179,19 +191,20 @@ class ChefeEspacial(NaveInimiga):
             self.pos_x = float(self.rect.x)
             self.velocidade_x = -abs(self.velocidade_x)
 
+        self.rect_colisao.center = self.rect.center
         self.contador_tiro -= 1
         if self.contador_tiro <= 0:
             self.atirar(lista_projeteis)
             self.contador_tiro = self.cadencia_tiro
 
     def receber_dano(self, dano=1):
-        """N├úo recebe dano enquanto ainda est├í entrando na tela."""
+        """Não recebe dano enquanto ainda está entrando na tela."""
         if self.entrando:
             return False
         return super().receber_dano(dano)
 
     def atirar(self, lista_projeteis):
-        """Dispara 3 proj├®teis em leque (ou 5 no modo f├║ria)."""
+        """Dispara 3 projéteis em leque (ou 5 no modo fúria)."""
         cx = self.rect.centerx
         cy = self.rect.bottom
 
@@ -243,7 +256,7 @@ class ChefeEspacial(NaveInimiga):
         pygame.draw.rect(tela, cor_barra, preenchimento, border_radius=4)
         pygame.draw.rect(tela, BRANCO, fundo, 1, border_radius=4)
 
-        rotulo = "CHEFE (F├ÜRIA)" if self.modo_furia else "CHEFE ESPACIAL"
+        rotulo = "CHEFE (FÚRIA)" if self.modo_furia else "CHEFE ESPACIAL"
         texto = self.fonte_barra.render(rotulo, True, BRANCO)
         tela.blit(texto, (self.rect.centerx - texto.get_width() // 2, y - 18))
 
@@ -299,10 +312,11 @@ class GerenciadorOndas:
                         velocidade_x=cfg["vel_x"] * direcao,
                         velocidade_y=cfg["vel_y"],
                         cadencia_tiro=cfg["cadencia"],
+                        caminho_imagem="fase_espacial/assets/nave_inimiga.teste.png"
                     )
                 )
         elif self.chefe is None and not self.chefe_derrotado:
-            self.chefe = ChefeEspacial()
+            self.chefe = ChefeEspacial(caminho_imagem="fase_espacial/assets/chefe_final.espaço.png")
 
     def pular_para_chefe(self):
         """Atalho ├║til para testes: limpa inimigos atuais e invoca o chefe."""

@@ -2,6 +2,7 @@ import pygame
 import math
 from constants import CIANO, AMARELO, VERDE
 from utils.colision import verificar_colisao
+from pathlib import Path
 
 
 class Coletavel:
@@ -61,9 +62,16 @@ class Coletavel:
             pygame.draw.rect(tela, self.cor, self.rect, border_radius=6)
 
     def verificar_colisao(self, jogador):
-        """Verifica colisão apenas se o item não foi coletado e está desbloqueado."""
         if self.coletado or not self.desbloqueado:
             return False
+
+        if self.tipo == "sobrevivente":
+            if self.libertado:
+                return False
+
+            area_jogador = jogador.rect.inflate(-30, -30)
+            return self.rect.colliderect(area_jogador)
+
         return verificar_colisao(self, jogador)
 
     def coletar(self):
@@ -128,9 +136,86 @@ class PecaTecnologica(Coletavel):
             caminho_imagem=caminho_imagem,
         )
 
+class FragmentoResgate(Coletavel):
+    """Chave usada para liberar os sobreviventes."""
+
+    def __init__(self, x, y, caminho_imagem=None):
+        super().__init__(
+            x=x,
+            y=y,
+            largura=26,
+            altura=26,
+            tipo="fragmento_resgate",
+            fase="terrestre",
+            cor=AMARELO,
+            valor=1,
+            velocidade_y=0,
+            desbloqueado=True,
+            caminho_imagem=None,
+        )
+
+        self.carregar_animacao()
+
+        self.quadro_atual = 0
+        self.tempo_animacao = pygame.time.get_ticks()
+        self.intervalo_animacao = 120
+
+    def carregar_animacao(self):
+        caminho = (
+            Path(__file__).resolve().parent
+            / "assets"
+            / "chave.png"
+        )
+
+        spritesheet = pygame.image.load(str(caminho)).convert_alpha()
+
+        largura_quadro = spritesheet.get_width() // 8
+        altura_quadro = spritesheet.get_height() // 2
+
+        self.animacoes = []
+
+        # Utiliza a primeira linha da spritesheet
+        for coluna in range(8):
+            quadro = spritesheet.subsurface(
+                pygame.Rect(
+                    coluna * largura_quadro,
+                    0,
+                    largura_quadro,
+                    altura_quadro
+                )
+            )
+
+            quadro = pygame.transform.scale(quadro, (40, 40))
+            self.animacoes.append(quadro)
+
+    def atualizar(self):
+        if self.coletado:
+            return
+
+        self.tempo += 0.08
+        self.rect.y = int(self.y_inicial + math.sin(self.tempo) * 4)
+
+        tempo_atual = pygame.time.get_ticks()
+
+        if tempo_atual - self.tempo_animacao >= self.intervalo_animacao:
+            self.quadro_atual = (self.quadro_atual + 1) % len(self.animacoes)
+            self.tempo_animacao = tempo_atual
+
+    def desenhar(self, tela):
+        if self.coletado:
+            return
+
+        imagem = self.animacoes[self.quadro_atual]
+
+        posicao = (
+            self.rect.centerx - 20,
+            self.rect.centery - 40
+        )
+
+        tela.blit(imagem, posicao)
 
 class Sobrevivente(Coletavel):
-    """Sobrevivente — único coletável da fase terrestre, liberado após eliminar os inimigos."""
+    """Sobrevivente da fase terrestre."""
 
     def __init__(self, x, y, desbloqueado=False, caminho_imagem=None):
         super().__init__(
@@ -144,27 +229,110 @@ class Sobrevivente(Coletavel):
             valor=1,
             velocidade_y=0,
             desbloqueado=desbloqueado,
-            caminho_imagem=caminho_imagem,
+            caminho_imagem=None,
         )
 
+        self.tempo_fim_animacao = 0
+        self.tempo_exibicao_final = 3000
+
+        self.libertado = False
+        self.animacao_concluida = False
+
+        self.carregar_animacoes()
+
+        self.linha_animacao = 0
+        self.quadro_atual = 0
+        self.tempo_animacao = pygame.time.get_ticks()
+        self.intervalo_animacao = 120
+
+        self.libertado = False
+
+    def carregar_animacoes(self):
+        caminho = (
+            Path(__file__).resolve().parent
+            / "assets"
+            / "sobrevivente.png"
+        )
+
+        spritesheet = pygame.image.load(str(caminho)).convert_alpha()
+
+        largura_quadro = spritesheet.get_width() // 8
+        altura_quadro = spritesheet.get_height() // 2
+
+        self.animacoes = [[], []]
+
+        for linha in range(2):
+            for coluna in range(8):
+                quadro = spritesheet.subsurface(
+                    pygame.Rect(
+                        coluna * largura_quadro,
+                        linha * altura_quadro,
+                        largura_quadro,
+                        altura_quadro
+                    )
+                )
+
+                quadro = pygame.transform.scale(quadro, (48, 72))
+                self.animacoes[linha].append(quadro)
+
     def desbloquear(self):
-        """Libera o sobrevivente para ser resgatado após os inimigos serem derrotados."""
+        """Permite que o jogador resgate o sobrevivente."""
         self.desbloqueado = True
+
+    def libertar(self):
+        if self.desbloqueado and not self.libertado:
+            self.libertado = True
+            self.linha_animacao = 1
+            self.quadro_atual = 0
+            self.tempo_animacao = pygame.time.get_ticks()
+            self.tempo_fim_animacao = 0
+            self.animacao_concluida = False
+
+
+    def atualizar_animacao(self):
+        tempo_atual = pygame.time.get_ticks()
+
+        if self.animacao_concluida:
+            return
+
+        if tempo_atual - self.tempo_animacao >= self.intervalo_animacao:
+
+            if self.linha_animacao == 0:
+                # Preso: animação contínua
+                self.quadro_atual = (self.quadro_atual + 1) % 8
+
+            else:
+                # Livre: executa uma vez e permanece no último quadro
+                if self.quadro_atual < 7:
+                    self.quadro_atual += 1
+                else:
+                    if self.tempo_fim_animacao == 0:
+                        self.tempo_fim_animacao = tempo_atual
+
+                    elif tempo_atual - self.tempo_fim_animacao >= self.tempo_exibicao_final:
+                        self.animacao_concluida = True
+
+            self.tempo_animacao = tempo_atual
+
+    def atualizar(self):
+        if self.coletado:
+            return
+
+        self.atualizar_animacao()
 
     def desenhar(self, tela):
         if self.coletado:
             return
 
-        # Cor mais apagada enquanto ainda há inimigos no planeta
-        cor_atual = self.cor if self.desbloqueado else (120, 120, 120)
+        imagem = self.animacoes[self.linha_animacao][self.quadro_atual]
 
-        if self.imagem:
-            tela.blit(self.imagem, self.rect)
-        else:
-            cabeca_centro = (self.rect.centerx, self.rect.top + 8)
-            pygame.draw.circle(tela, cor_atual, cabeca_centro, 7)
-            corpo = pygame.Rect(self.rect.left + 4, self.rect.top + 16, self.rect.width - 8, 20)
-            pygame.draw.rect(tela, cor_atual, corpo, border_radius=4)
+        # Mantém os pés do personagem apoiados na posição do coletável.
+        posicao = (
+            self.rect.centerx - 24,
+            self.rect.bottom - 60
+        )
+
+        tela.blit(imagem, posicao)
 
 
 class Planeta1:

@@ -4,7 +4,7 @@ from pathlib import Path
 from .jogador import Jogador
 from .gerenciador_inimigos import GerenciadorInimigos
 from .inimigos_terrestres import InimigoTerrestre
-from sistema_coleta.coletaveis import Sobrevivente
+from sistema_coleta.coletaveis import Sobrevivente, FragmentoResgate
 
 
 class FaseTerrestre:
@@ -58,27 +58,34 @@ class FaseTerrestre:
 
         # Criação do gerenciador de inimigos
         self.gerenciador_inimigos = GerenciadorInimigos()
-        self.sobreviventes_desbloqueados = False
 
         # Sistema de aparecimento aleatório
         self.total_inimigos = 6
         self.inimigos_criados = 0
 
+        # Escolhe aleatoriamente um dos cinco primeiros inimigos
+        self.inimigo_drop_aleatorio = random.randint(
+            1,
+            self.total_inimigos - 1
+        )
+
         self.max_inimigos_vivos = 3
 
         self.proximo_spawn = pygame.time.get_ticks() + 500
 
-        # Criação dos sobreviventes
+        self.fragmentos_dropados = 0
+        self.max_fragmentos = 2
+
+        # Sobreviventes posicionados sobre plataformas do cenário
         sobrevivente1 = Sobrevivente(
-            450,
-            altura_chao - 36
+            400 - 12,
+            419 - 36
         )
 
         sobrevivente2 = Sobrevivente(
-            750,
-            altura_chao - 36
+            722 - 12,
+            383 - 36
         )
-
         self.gerenciador_coletas.adicionar_coletavel(sobrevivente1)
         self.gerenciador_coletas.adicionar_coletavel(sobrevivente2)
 
@@ -119,6 +126,9 @@ class FaseTerrestre:
 
     # Atualiza os elementos da fase
     def atualizar(self):
+
+        tempo_atual = pygame.time.get_ticks()
+
         if not self.jogador.esta_vivo():
             return
 
@@ -130,6 +140,9 @@ class FaseTerrestre:
             self.mascara_colisao,
             self.chao
         )
+
+        self.gerenciador_coletas.atualizar(self.jogador)
+
         # Impede o jogador de sair pelas laterais da tela
         if self.jogador.rect.left < -45:
             self.jogador.rect.left = -45
@@ -142,19 +155,60 @@ class FaseTerrestre:
             self.plataformas
         )
 
+        # Sistema de drop dos dois fragmentos
+        for inimigo in self.gerenciador_inimigos.inimigos:
+
+            # Primeiro drop: inimigo escolhido aleatoriamente
+            if (
+                inimigo.numero_spawn == self.inimigo_drop_aleatorio
+                and inimigo.morrendo
+                and not inimigo.drop_gerado
+            ):
+
+                x = inimigo.posicao_drop[0] - 13
+                y = inimigo.posicao_drop[1] - 60
+
+                fragmento = FragmentoResgate(x, y)
+
+                self.gerenciador_coletas.adicionar_coletavel(fragmento)
+
+                inimigo.drop_gerado = True
+                self.fragmentos_dropados += 1
+
+                print("Primeiro fragmento derrubado!")
+
+            # Marca os inimigos que não foram escolhidos
+            elif (
+                inimigo.numero_spawn != self.total_inimigos
+                and inimigo.morrendo
+                and not inimigo.drop_gerado
+            ):
+                inimigo.drop_gerado = True
+
+            # Segundo drop: último inimigo, após todos serem derrotados
+            if (
+                inimigo.numero_spawn == self.total_inimigos
+                and inimigo.morto
+                and self.inimigos_criados == self.total_inimigos
+                and self.gerenciador_inimigos.todos_derrotados()
+                and not inimigo.drop_gerado
+            ):
+
+                x = inimigo.posicao_drop[0] - 13
+                y = inimigo.posicao_drop[1] - 60
+
+                fragmento = FragmentoResgate(x, y)
+
+                self.gerenciador_coletas.adicionar_coletavel(fragmento)
+
+                inimigo.drop_gerado = True
+                self.fragmentos_dropados += 1
+
+                print("Último fragmento derrubado!")
+
         for inimigo in self.gerenciador_inimigos.inimigos:
             if inimigo.esta_vivo():
                 inimigo.atacar_jogador(self.jogador)
-
-        if (
-            self.inimigos_criados >= self.total_inimigos
-            and self.gerenciador_inimigos.todos_derrotados()
-            and not self.sobreviventes_desbloqueados
-        ):
-            self.gerenciador_coletas.desbloquear_sobreviventes()
-            self.sobreviventes_desbloqueados = True
-
-        tempo_atual = pygame.time.get_ticks()
 
         inimigos_vivos = sum(
             1 for inimigo in self.gerenciador_inimigos.inimigos
@@ -185,7 +239,10 @@ class FaseTerrestre:
         if self.jogador.esta_vivo():
             self.jogador.desenhar(tela)
 
+        # Desenho dos inimigos e coletáveis
         self.gerenciador_inimigos.desenhar(tela)
+
+        self.gerenciador_coletas.desenhar(tela)
 
         # Barra de vida
         largura_barra = 200
@@ -194,7 +251,7 @@ class FaseTerrestre:
         pygame.draw.rect(
             tela,
             (60, 0, 0),
-            (20, 20, largura_barra, altura_barra)
+            (22, 165, largura_barra, altura_barra)
         )
 
         largura_vida = int(
@@ -205,13 +262,13 @@ class FaseTerrestre:
             pygame.draw.rect(
                 tela,
                 (30, 220, 60),
-                (20, 20, largura_vida, altura_barra)
+                (22, 165, largura_vida, altura_barra)
             )
 
         pygame.draw.rect(
             tela,
             (255, 255, 255),
-            (20, 20, largura_barra, altura_barra),
+            (22, 165, largura_barra, altura_barra),
             2
         )
 
@@ -221,7 +278,13 @@ class FaseTerrestre:
             (255, 255, 255)
         )
 
-        tela.blit(texto_vida, (20, 48))
+        tela.blit(texto_vida, (22, 192))
+
+    def obter_posicao_drop(self, inimigo):
+        return (
+            inimigo.rect.centerx - 13,
+            self.altura_chao - 26
+        )
 
     def spawn_inimigo(self):
 
@@ -254,8 +317,10 @@ class FaseTerrestre:
 
         inimigo = InimigoTerrestre(x, y)
 
-        self.gerenciador_inimigos.adicionar_inimigo(inimigo)
-
         self.inimigos_criados += 1
+
+        inimigo.numero_spawn = self.inimigos_criados
+
+        self.gerenciador_inimigos.adicionar_inimigo(inimigo)
 
         print("Novo inimigo apareceu!")
