@@ -167,15 +167,39 @@ class Sobrevivente(Coletavel):
             pygame.draw.rect(tela, cor_atual, corpo, border_radius=4)
 
 
+
+
 class Planeta1:
 
     def __init__(self, x, y):
-        self.retangulo = pygame.Rect(x, y, 120, 120)
+        self.retangulo = pygame.Rect(x, y, 140, 120)
+
+        # Guarda a posição vertical original
+        self.y_inicial = y
+
+        # Configura o movimento de flutuação
+        self.tempo = 0
+        self.amplitude = 4
+        self.velocidade_flutuacao = 0.04
+
+        # Carrega a imagem do planeta
+        self.imagem = pygame.image.load(
+            "fase_espacial/assets/planeta.png"
+        ).convert_alpha()
+
+        self.imagem = pygame.transform.scale(
+            self.imagem,
+            self.retangulo.size
+        )
+
+    def atualizar(self):
+        self.tempo += self.velocidade_flutuacao
+
+        deslocamento = self.amplitude * math.sin(self.tempo)
+
+        self.retangulo.y = round(
+            self.y_inicial + deslocamento
+        )
 
     def desenhar(self, tela):
-        pygame.draw.circle(
-            tela,
-            (80, 100, 180),
-            self.retangulo.center,
-            60
-        )
+        tela.blit(self.imagem, self.retangulo)

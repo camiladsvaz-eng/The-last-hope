@@ -1,4 +1,4 @@
-import pygame
+﻿import pygame
 import random
 
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
@@ -20,6 +20,17 @@ class Jogo:
         self.altura = SCREEN_HEIGHT
 
         self.tela = pygame.display.set_mode(
+            (self.largura, self.altura)
+        )
+
+        # Carrega o plano de fundo da fase espacial
+        self.fundo_espacial = pygame.image.load(
+            "fase_espacial/assets/plano_de_fundo_espaço.png"
+        ).convert()
+
+        # Ajusta o fundo ao tamanho da tela
+        self.fundo_espacial = pygame.transform.scale(
+            self.fundo_espacial,
             (self.largura, self.altura)
         )
 
@@ -183,6 +194,8 @@ class Jogo:
 
         if self.fase_atual == "espacial":
 
+            self.planeta1.atualizar()
+
             teclas = pygame.key.get_pressed()
 
             self.nave.mover(
@@ -211,6 +224,11 @@ class Jogo:
             if "cristal" in coletas:
                 self.energia = min(self.energia_maxima, self.energia + 3)
 
+            # Verifica se a nave foi destruida
+            if self.energia <= 0:
+                self.fase_atual = "derrota"
+                return
+
             if "peca_tecnologica" in coletas:
                 self.nave.ativar_powerup()
 
@@ -235,7 +253,7 @@ class Jogo:
 
         elif self.fase_atual == "espacial":
 
-            self.tela.fill((10, 10, 30))
+            self.tela.blit(self.fundo_espacial, (0, 0))
 
             self.planeta1.desenhar(self.tela)
 
