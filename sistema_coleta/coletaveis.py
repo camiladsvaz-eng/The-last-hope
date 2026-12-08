@@ -335,15 +335,25 @@ class Sobrevivente(Coletavel):
         tela.blit(imagem, posicao)
 
 
+
 class Planeta1:
 
     def __init__(self, x, y):
         self.retangulo = pygame.Rect(x, y, 120, 120)
 
-    def desenhar(self, tela):
-        pygame.draw.circle(
-            tela,
-            (80, 100, 180),
-            self.retangulo.center,
-            60
+        caminho = (
+            Path(__file__).resolve().parent.parent
+            / "fase_espacial"
+            / "assets"
+            / "planeta.png"
         )
+
+        imagem = pygame.image.load(str(caminho)).convert_alpha()
+
+        self.imagem = pygame.transform.scale(
+            imagem,
+            (120, 120)
+        )
+
+    def desenhar(self, tela):
+        tela.blit(self.imagem, self.retangulo)

@@ -9,6 +9,7 @@ from sistema_coleta.gerenciador_coletas import GerenciadorColetas
 from fase_espacial.inimigos_espaciais import GerenciadorOndas
 from menu import Menu
 from tela_derrota import TelaDerrota
+from pathlib import Path
 
 class Jogo:
 
@@ -36,6 +37,20 @@ class Jogo:
 
         # Tela inicial
         self.menu = Menu(self.tela)
+
+        caminho_fundo = (
+            Path(__file__).resolve().parent
+            / "fase_espacial"
+            / "assets"
+            / "plano_de_fundo_espaço.png"
+        )
+
+        imagem_fundo = pygame.image.load(str(caminho_fundo)).convert()
+
+        self.fundo_espacial = pygame.transform.scale(
+            imagem_fundo,
+            (SCREEN_WIDTH, SCREEN_HEIGHT)
+        )
 
         # Tela de derrota
         self.tela_derrota = TelaDerrota(self.tela)
@@ -235,7 +250,7 @@ class Jogo:
 
         elif self.fase_atual == "espacial":
 
-            self.tela.fill((10, 10, 30))
+            self.tela.blit(self.fundo_espacial, (0, 0))
 
             self.planeta1.desenhar(self.tela)
 
