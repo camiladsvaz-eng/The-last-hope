@@ -104,7 +104,17 @@ class Cristal(Coletavel):
         if self.coletado:
             return
         if self.imagem:
-            tela.blit(self.imagem, self.rect)
+            imagem_maior = pygame.transform.scale(
+                self.imagem,
+                (
+                    int(self.imagem.get_width() * 1.5),
+                    int(self.imagem.get_height() * 1.5)
+                )
+            )
+
+            posicao = imagem_maior.get_rect(center=self.rect.center)
+            tela.blit(imagem_maior, posicao)
+
         else:
             cx, cy = self.rect.center
             meio_l = self.rect.width // 2
@@ -135,6 +145,24 @@ class PecaTecnologica(Coletavel):
             desbloqueado=True,
             caminho_imagem=caminho_imagem,
         )
+
+    def desenhar(self, tela):
+        if self.coletado:
+            return
+
+        if self.imagem:
+            imagem_maior = pygame.transform.scale(
+                self.imagem,
+                (
+                    int(self.imagem.get_width() * 1.5),
+                    int(self.imagem.get_height() * 1.5)
+                )
+            )
+
+            posicao = imagem_maior.get_rect(center=self.rect.center)
+            tela.blit(imagem_maior, posicao)
+        else:
+            super().desenhar(tela)
 
 class FragmentoResgate(Coletavel):
     """Chave usada para liberar os sobreviventes."""

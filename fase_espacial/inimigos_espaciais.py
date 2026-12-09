@@ -2,6 +2,7 @@
 import pygame
 import constants
 from utils.colision import verificar_colisao
+from pathlib import Path
 
 SCREEN_WIDTH = getattr(constants, "SCREEN_WIDTH", 1100)
 SCREEN_HEIGHT = getattr(constants, "SCREEN_HEIGHT", 750)
@@ -13,11 +14,12 @@ LARANJA = getattr(constants, "LARANJA", (255, 120, 40))
 MAGENTA = getattr(constants, "MAGENTA", (220, 40, 120))
 CINZA_ESCURO = getattr(constants, "CINZA_ESCURO", (60, 60, 75))
 TOTAL_ONDAS = getattr(constants, "TOTAL_ONDAS", 3)
-VIDA_CHEFE = getattr(constants, "VIDA_CHEFE", 28)
+VIDA_CHEFE = getattr(constants, "VIDA_CHEFE", 40)
 
 
 class ProjetilInimigo:
-    """Proj├®til disparado pelas naves inimigas e pelo chefe espacial."""
+    """Projétil disparado pelas naves inimigas e pelo chefe espacial."""
+    imagem = None
 
     def __init__(self, x, y, velocidade_x=0.0, velocidade_y=6.0, dano=1):
         self.pos_x = float(x - 4)
@@ -41,7 +43,13 @@ class ProjetilInimigo:
         )
 
     def desenhar(self, tela):
-        pygame.draw.rect(tela, LARANJA, self.rect, border_radius=3)
+        if ProjetilInimigo.imagem is not None:
+            posicao = ProjetilInimigo.imagem.get_rect(
+                center=self.rect.center
+            )
+            tela.blit(ProjetilInimigo.imagem, posicao)
+        else:
+            pygame.draw.rect(tela, LARANJA, self.rect, border_radius=3)
 
 
 class NaveInimiga:
@@ -74,11 +82,19 @@ class NaveInimiga:
         self.imagem = None
 
         if caminho_imagem:
-            img = pygame.image.load(caminho_imagem).convert_alpha()
-            self.imagem = pygame.transform.scale(img, (largura, altura))
+            caminho = Path(__file__).resolve().parent.parent / caminho_imagem
+
+            img = pygame.image.load(str(caminho)).convert_alpha()
+
+            self.imagem = pygame.transform.scale(
+                img,
+                (
+                    int((largura + 20) * 1.5),
+                    int((altura + 10) * 1.5)
+                ))
 
     def atualizar(self, lista_projeteis):
-        """Move a nave em zigue-zague e dispara apenas quando est├í vis├¡vel na tela."""
+        """Move a nave em zigue-zague e dispara apenas quando está visível na tela."""
         self.pos_x += self.velocidade_x
         self.pos_y += self.velocidade_y
         self.rect.x = int(self.pos_x)
@@ -107,14 +123,16 @@ class NaveInimiga:
         lista_projeteis.append(tiro)
 
     def receber_dano(self, dano=1):
-        """Aplica dano e retorna True se a nave foi destru├¡da."""
+        """Aplica dano e retorna True se a nave foi destruída."""
         self.vida -= dano
         self.tempo_flash_dano = 6
         return self.vida <= 0
 
     def desenhar(self, tela):
         if self.imagem:
-            tela.blit(self.imagem, self.rect)
+            posicao = self.imagem.get_rect(center=self.rect.center)
+            tela.blit(self.imagem, posicao)
+
         else:
             cor_atual = BRANCO if self.tempo_flash_dano > 0 else self.cor
             pontos = [
@@ -144,6 +162,11 @@ class ChefeEspacial(NaveInimiga):
             cor=MAGENTA,
             caminho_imagem=caminho_imagem,
         )
+
+        if self.imagem is not None:
+            self.imagem = pygame.transform.scale(
+                self.imagem,
+                (largura, altura))
 
         # Retângulo de colisão menor que a imagem
         self.rect_colisao = pygame.Rect(
@@ -262,12 +285,28 @@ class ChefeEspacial(NaveInimiga):
 
 
 class GerenciadorOndas:
-    """Gerencia ondas progressivas, chefe espacial, proj├®teis inimigos e drops."""
+    """Gerencia ondas progressivas, chefe espacial, projéteis inimigos e drops."""
 
     def __init__(self, total_ondas=TOTAL_ONDAS):
         self.total_ondas = total_ondas
         self.fonte_hud = pygame.font.SysFont("arial", 20, bold=True)
         self.fonte_aviso = pygame.font.SysFont("arial", 36, bold=True)
+        
+        # Carrega a imagem do laser vermelho dos inimigos
+        caminho_laser = (
+            Path(__file__).resolve().parent
+            / "assets"
+            / "lazer_vermelho.png"
+        )
+
+        ProjetilInimigo.imagem = pygame.image.load(
+            str(caminho_laser)
+        ).convert_alpha()
+
+        ProjetilInimigo.imagem = pygame.transform.scale(
+            ProjetilInimigo.imagem,
+            (8, 24))
+
         self.resetar()
 
     def resetar(self):
@@ -319,7 +358,7 @@ class GerenciadorOndas:
             self.chefe = ChefeEspacial(caminho_imagem="fase_espacial/assets/chefe_final.espaço.png")
 
     def pular_para_chefe(self):
-        """Atalho ├║til para testes: limpa inimigos atuais e invoca o chefe."""
+        """Atalho útil para testes: limpa inimigos atuais e invoca o chefe."""
         self.inimigos.clear()
         self.projeteis_inimigos.clear()
         self.onda_atual = self.total_ondas
@@ -329,7 +368,7 @@ class GerenciadorOndas:
 
     def atualizar(self, jogador, projeteis_jogador, gerenciador_coletas=None):
         """
-        Atualiza inimigos, chefe e proj├®teis.
+        Atualiza inimigos, chefe e projéteis.
         Retorna o total de dano causado ao jogador neste frame.
         """
         dano_no_jogador = 0
@@ -362,10 +401,6 @@ class GerenciadorOndas:
                 if verificar_colisao(inimigo, tiro):
                     projeteis_jogador.remove(tiro)
                     if inimigo.receber_dano(getattr(tiro, "dano", 1)):
-                        if gerenciador_coletas is not None:
-                            gerenciador_coletas.gerar_drop_espacial(
-                                inimigo.rect.centerx, inimigo.rect.centery
-                            )
                         self.inimigos.remove(inimigo)
                     break
 
@@ -381,16 +416,12 @@ class GerenciadorOndas:
                 if verificar_colisao(self.chefe, tiro):
                     projeteis_jogador.remove(tiro)
                     if self.chefe.receber_dano(getattr(tiro, "dano", 1)):
-                        if gerenciador_coletas is not None:
-                            gerenciador_coletas.gerar_drop_chefe(
-                                self.chefe.rect.centerx, self.chefe.rect.centery
-                            )
                         self.chefe = None
                         self.chefe_derrotado = True
                         self.projeteis_inimigos.clear()
                     break
 
-        # 3. Proj├®teis inimigos
+        # 3. Projéteis inimigos
         for tiro in self.projeteis_inimigos[:]:
             tiro.atualizar()
 
@@ -402,7 +433,7 @@ class GerenciadorOndas:
                 dano_no_jogador += tiro.dano
                 self.projeteis_inimigos.remove(tiro)
 
-        # 4. Avan├ºa para a pr├│xima onda quando todos os inimigos forem derrotados
+        # 4. Avança para a próxima onda quando todos os inimigos forem derrotados
         if (
             self.tempo_transicao == 0
             and not self.inimigos

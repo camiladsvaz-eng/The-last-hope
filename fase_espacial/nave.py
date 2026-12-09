@@ -1,5 +1,5 @@
-
 import pygame
+from pathlib import Path
 
 class Nave:
     def __init__(self, x, y):
@@ -14,8 +14,29 @@ class Nave:
         self.powerup_ate = 0
         self.duracao_powerup = 7000
 
-        self.imagem = pygame.image.load("fase_espacial/assets/nave_teste.png").convert_alpha()
+        caminho_nave = (
+            Path(__file__).resolve().parent
+            / "assets"
+            / "nave_teste.png"
+        )
+
+        self.imagem = pygame.image.load(
+            str(caminho_nave)
+        ).convert_alpha()
+        
+        
         self.imagem = pygame.transform.scale(self.imagem, (100, 100))
+
+        # Imagem do laser da nave do herói
+        caminho_laser = (
+            Path(__file__).resolve().parent
+            / "assets"
+            / "laser_ciano.png"
+        )
+
+        self.imagem_laser = pygame.image.load(
+            str(caminho_laser)
+        ).convert_alpha()
 
     def mover(self, teclas, largura, altura):
         # Movimentação horizontal
@@ -105,4 +126,13 @@ class Nave:
     def desenhar_projeteis(self, tela):
 
         for projetil in self.projeteis:
-            pygame.draw.rect(tela, (255, 140, 0), projetil)
+            imagem_laser_maior = pygame.transform.scale(
+                self.imagem_laser,
+                (
+                    int(self.imagem_laser.get_width() * 1.2),
+                    int(self.imagem_laser.get_height() * 1.2)
+                ))
+
+            posicao = imagem_laser_maior.get_rect(
+                center=projetil.center)
+            tela.blit(imagem_laser_maior, posicao)

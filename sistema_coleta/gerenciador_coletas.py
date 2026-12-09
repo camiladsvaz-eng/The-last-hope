@@ -10,7 +10,7 @@ from constants import (
     SCREEN_HEIGHT,
 )
 from sistema_coleta.coletaveis import Cristal, PecaTecnologica
-
+from pathlib import Path
 
 class GerenciadorColetas:
     """Gerencia os coletáveis da fase atual e preserva a contagem global entre fases."""
@@ -32,6 +32,12 @@ class GerenciadorColetas:
             "sobrevivente": 0,
         }
         self.fonte = pygame.font.SysFont("arial", 20, bold=True)
+
+        # Caminho das imagens dos coletáveis espaciais
+        self.diretorio_assets = (
+            Path(__file__).resolve().parent.parent
+            / "fase_espacial"
+            / "assets")
 
         # Controle do spawn aleatório contínuo na fase espacial
         self.max_coletaveis_espaco = 5
@@ -64,9 +70,44 @@ class GerenciadorColetas:
         velocidade_y = random.randint(2, 4)
 
         if random.random() < 0.65:
-            coletavel = Cristal(x, y, velocidade_y=velocidade_y)
+            coletavel = Cristal(
+                x,
+                y,
+                velocidade_y=velocidade_y,
+                caminho_imagem=str(self.diretorio_assets / "cristal.png"))
+        
         else:
-            coletavel = PecaTecnologica(x, y, velocidade_y=velocidade_y)
+            coletavel = PecaTecnologica(
+                x,
+                y,
+                velocidade_y=velocidade_y,
+                caminho_imagem=str(self.diretorio_assets / "peça_tech.png"))
+
+        return self.adicionar_coletavel(coletavel)
+
+    def _gerar_drop(self, x, y):
+        """Gera um cristal ou uma peça tecnológica na posição informada."""
+
+        velocidade_y = random.randint(2, 4)
+
+        if random.random() < 0.65:
+            coletavel = Cristal(
+                x,
+                y,
+                velocidade_y=velocidade_y,
+                caminho_imagem=str(
+                    self.diretorio_assets / "cristal.png"
+                )
+            )
+        else:
+            coletavel = PecaTecnologica(
+                x,
+                y,
+                velocidade_y=velocidade_y,
+                caminho_imagem=str(
+                    self.diretorio_assets / "peça_tech.png"
+                )
+            )
 
         return self.adicionar_coletavel(coletavel)
 

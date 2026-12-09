@@ -1,16 +1,12 @@
 import pygame
-import random
 
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
-from fase_espacial.nave import Nave
 from fase_terrestre.fase_terrestre import FaseTerrestre
+from fase_espacial.fase_espacial import FaseEspacial
 from fase_terrestre.tutorial import Tutorial
-from sistema_coleta.coletaveis import Cristal, PecaTecnologica, Planeta1
 from sistema_coleta.gerenciador_coletas import GerenciadorColetas
-from fase_espacial.inimigos_espaciais import GerenciadorOndas
 from menu import Menu
 from tela_derrota import TelaDerrota
-from pathlib import Path
 from tela_vitoria import TelaVitoria
 
 class Jogo:
@@ -34,25 +30,10 @@ class Jogo:
         self.rodando = True
 
         # Controle das fases
-        self.fase_atual = "menu"
-        
+        self.fase_atual = "menu"   
 
         # Tela inicial
         self.menu = Menu(self.tela)
-
-        caminho_fundo = (
-            Path(__file__).resolve().parent
-            / "fase_espacial"
-            / "assets"
-            / "plano_de_fundo_espaço.png"
-        )
-
-        imagem_fundo = pygame.image.load(str(caminho_fundo)).convert()
-
-        self.fundo_espacial = pygame.transform.scale(
-            imagem_fundo,
-            (SCREEN_WIDTH, SCREEN_HEIGHT)
-        )
 
         # Tela de derrota
         self.tela_derrota = TelaDerrota(self.tela)
@@ -60,40 +41,27 @@ class Jogo:
         # Tela de vitória
         self.tela_vitoria = TelaVitoria(self.tela)
 
-        # Fase espacial
-        self.nave = Nave(375, 500)
-        self.planeta1 = Planeta1(680, 20)
-
-        # Sistema de inimigos espaciais
-        self.gerenciador_ondas = GerenciadorOndas()
-
-        # Sistema de energia da nave
-        self.energia_maxima = 100
-        self.energia = self.energia_maxima
-        self.fonte_energia = pygame.font.SysFont("arial", 16, bold=True)
-
         # Sistema de coleta
         self.gerenciador_coletas = GerenciadorColetas(
             fase_inicial="espaco",
             altura_tela=self.altura
         )
 
-        self.iniciar_coletas_espaciais()
+        # Cria a fase espacial
+        self.fase_espacial = FaseEspacial(
+            self.largura,
+            self.altura,
+            self.gerenciador_coletas
+        )
+
+        # Inicializa os coletáveis espaciais
+        self.fase_espacial.iniciar_coletas()
 
         # Fase terrestre
         self.fase_terrestre = None
 
         # Tutorial
         self.tutorial = None
-
-    def iniciar_coletas_espaciais(self):
-        # Gera entre 3 e 5 coletáveis espaciais aleatórios no início da fase
-        quantidade_inicial = random.randint(3, 5)
-        for _ in range(quantidade_inicial):
-            self.gerenciador_coletas.gerar_coletavel_espacial_aleatorio(
-                y_min=-180,
-                y_max=80
-            )
    
     def reiniciar_partida(self):
 
@@ -102,26 +70,21 @@ class Jogo:
         # Volta para a fase espacial
         self.fase_atual = "espacial"
 
-        # Recria a nave
-        self.nave = Nave(375, 500)
-
-        # Recria o planeta
-        self.planeta1 = Planeta1(680, 20)
-
-        # Reinicia os inimigos espaciais
-        self.gerenciador_ondas = GerenciadorOndas()
-
-        # Restaura a energia
-        self.energia = self.energia_maxima
-
         # Recria o sistema de coletas
         self.gerenciador_coletas = GerenciadorColetas(
             fase_inicial="espaco",
             altura_tela=self.altura
         )
 
-        # Cria novamente os coletáveis espaciais
-        self.iniciar_coletas_espaciais()
+        # Cria a fase espacial
+        self.fase_espacial = FaseEspacial(
+            self.largura,
+            self.altura,
+            self.gerenciador_coletas
+        )
+
+        # Inicializa os coletáveis espaciais
+        self.fase_espacial.iniciar_coletas()
 
         # Descarta a fase terrestre anterior
         self.fase_terrestre = None
@@ -211,49 +174,21 @@ class Jogo:
             self.tutorial.atualizar()
             return
 
+
         if self.fase_atual == "espacial":
 
-            self.planeta1.atualizar()
+            # Atualiza todos os elementos da fase espacial
+            self.fase_espacial.atualizar()
 
-            teclas = pygame.key.get_pressed()
-
-            self.nave.mover(
-                teclas,
-                self.largura,
-                self.altura)
-
-            if teclas[pygame.K_SPACE]:
-                self.nave.disparar()
-
-            self.nave.atualizar_projeteis()
-
-            # Atualiza inimigos e verifica danos recebidos
-            dano = self.gerenciador_ondas.atualizar(
-                self.nave,
-                self.nave.projeteis)
-            
-            # Cada ponto de dano reduz 5% da energia
-            self.energia -= dano * 5
-            self.energia = max(0, self.energia)
-
-            # Atualiza os coletáveis e verifica colisões com a nave
-            coletas = self.gerenciador_coletas.atualizar(self.nave)
-
-            # Cristais recuperam 3% da energia
-            if "cristal" in coletas:
-                self.energia = min(self.energia_maxima, self.energia + 3)
-
-            # Verifica se a nave foi destruída
-            if self.energia <= 0:
+            # Verifica se a energia acabou
+            if self.fase_espacial.energia <= 0:
                 self.fase_atual = "derrota"
                 return
 
-            if "peca_tecnologica" in coletas:
-                self.nave.ativar_powerup()
-
-            if (self.nave.rect.colliderect(self.planeta1.retangulo)
-                    and self.gerenciador_ondas.chefe_derrotado):
+            # Verifica se chegou o momento de mudar de fase
+            if self.fase_espacial.transicao_concluida:
                 self.mudar_fase()
+
 
         elif self.fase_atual == "terrestre":
 
@@ -277,24 +212,7 @@ class Jogo:
 
         elif self.fase_atual == "espacial":
 
-            self.tela.blit(self.fundo_espacial, (0, 0))
-
-            self.planeta1.desenhar(self.tela)
-
-            # Desenha coletáveis e painel de contagem
-            self.gerenciador_coletas.desenhar(self.tela)
-
-            # Desenha a nave
-            self.nave.desenhar(self.tela)
-
-            # Desenha os disparos da nave
-            self.nave.desenhar_projeteis(self.tela)
-
-            # Desenha inimigos, chefe e projéteis inimigos
-            self.gerenciador_ondas.desenhar(self.tela)
-
-            # Desenha a barra de energia
-            self.desenhar_barra_energia()
+            self.fase_espacial.desenhar(self.tela)
 
         elif self.fase_atual == "terrestre":
 
@@ -313,33 +231,6 @@ class Jogo:
             self.tela_vitoria.desenhar()
 
         pygame.display.flip()
-
-    def desenhar_barra_energia(self):
-        # Texto da energia
-        texto = self.fonte_energia.render(
-            f"ENERGIA: {self.energia}%", True, (255, 255, 255)
-        )
-        self.tela.blit(texto, (22, 170))
-
-        # Fundo da barra
-        pygame.draw.rect(self.tela, (70, 70, 70), (22, 195, 200, 20))
-
-        # Preenchimento proporcional à energia
-        largura_preenchida = int(200 * self.energia / self.energia_maxima)
-
-        if self.energia > 60:
-            cor = (0, 200, 0)
-        elif self.energia > 30:
-            cor = (255, 200, 0)
-        else:
-            cor = (220, 0, 0)
-
-        pygame.draw.rect(
-            self.tela, cor, (22, 195, largura_preenchida, 20)
-        )
-
-        # Contorno da barra
-        pygame.draw.rect(self.tela, (255, 255, 255), (22, 195, 200, 20), 2)
 
     def executar(self):
 
