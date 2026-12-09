@@ -97,10 +97,10 @@ class FaseTerrestre:
     def tratar_eventos(self, evento):
         if evento.type == pygame.KEYDOWN:
 
-            if evento.key == pygame.K_SPACE:
+            if evento.key in (pygame.K_w, pygame.K_UP):
                 self.jogador.pular()
 
-            elif evento.key == pygame.K_RETURN:
+            elif evento.key in (pygame.K_e, pygame.K_SPACE):
                 if self.jogador.atacar():
                     self.aplicar_dano_inimigos()
 

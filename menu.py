@@ -1,5 +1,5 @@
-
 import pygame
+from pathlib import Path
 
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, CIANO, BRANCO
 
@@ -11,8 +11,10 @@ class Menu:
         self.tela = tela
 
         # Carrega a imagem de fundo
+        pasta = Path(__file__).resolve().parent / "assets"
+
         self.imagem_fundo = pygame.image.load(
-            "assets/menu_inicio.png"
+            str(pasta / "menu_inicio.png")
         ).convert()
 
         self.imagem_fundo = pygame.transform.scale(
@@ -30,7 +32,24 @@ class Menu:
             425,
             270,
             105
-)
+        )
+
+        # Carrega a imagem do novo botão TUTORIAL
+        imagem_tutorial = pygame.image.load(
+            str(pasta / "botao_tutorial.png")
+        ).convert_alpha()
+
+        self.botao_tutorial = pygame.Rect(
+            420,
+            540,
+            270,
+            90
+        )
+
+        self.imagem_botao_tutorial = pygame.transform.smoothscale(
+            imagem_tutorial,
+            self.botao_tutorial.size
+        )
 
         self.fonte = pygame.font.SysFont(
             "arial",
@@ -38,12 +57,16 @@ class Menu:
             bold=True
         )
 
-    
     def desenhar(self):
 
-        # Desenha somente a imagem de fundo
+        # Desenha a imagem de fundo
         self.tela.blit(self.imagem_fundo, (0, 0))
 
+        # Desenha o botão TUTORIAL
+        self.tela.blit(
+            self.imagem_botao_tutorial,
+            self.botao_tutorial.topleft
+        )
 
     def tratar_eventos(self, evento):
 
@@ -53,5 +76,8 @@ class Menu:
 
                 if self.botao_jogar.collidepoint(evento.pos):
                     return True
+
+                if self.botao_tutorial.collidepoint(evento.pos):
+                    return "tutorial"
 
         return False

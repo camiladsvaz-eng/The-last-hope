@@ -4,6 +4,7 @@ import random
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
 from fase_espacial.nave import Nave
 from fase_terrestre.fase_terrestre import FaseTerrestre
+from fase_terrestre.tutorial import Tutorial
 from sistema_coleta.coletaveis import Cristal, PecaTecnologica, Planeta1
 from sistema_coleta.gerenciador_coletas import GerenciadorColetas
 from fase_espacial.inimigos_espaciais import GerenciadorOndas
@@ -82,6 +83,9 @@ class Jogo:
         # Fase terrestre
         self.fase_terrestre = None
 
+        # Tutorial
+        self.tutorial = None
+
     def iniciar_coletas_espaciais(self):
 
         # Adiciona três cristais
@@ -153,17 +157,39 @@ class Jogo:
 
             if evento.type == pygame.QUIT:
                 self.rodando = False
+                continue
 
-            elif evento.type == pygame.KEYDOWN:
-
+            # ESC volta ao menu quando estiver no tutorial.
+            # Nas demais telas, mantém o comportamento original.
+            if evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
-                    self.rodando = False
+                    if self.fase_atual == "tutorial":
+                        self.fase_atual = "menu"
+                        self.tutorial = None
+                        continue
+                    else:
+                        self.rodando = False
+                        continue
 
             # Eventos da tela inicial
             if self.fase_atual == "menu":
 
-                if self.menu.tratar_eventos(evento):
+                resultado = self.menu.tratar_eventos(evento)
+
+                if resultado is True:
                     self.fase_atual = "espacial"
+
+                elif resultado == "tutorial":
+                    self.tutorial = Tutorial(
+                        self.largura,
+                        self.altura
+                    )
+                    self.fase_atual = "tutorial"
+
+            # Eventos do tutorial
+            elif self.fase_atual == "tutorial":
+
+                self.tutorial.tratar_eventos(evento)
 
             # Eventos da fase terrestre
             elif self.fase_atual == "terrestre":
@@ -200,9 +226,12 @@ class Jogo:
             )
 
     def atualizar(self):
-        
 
         if self.fase_atual == "menu":
+            return
+
+        if self.fase_atual == "tutorial":
+            self.tutorial.atualizar()
             return
 
         if self.fase_atual == "espacial":
@@ -293,6 +322,10 @@ class Jogo:
         elif self.fase_atual == "terrestre":
 
             self.fase_terrestre.desenhar(self.tela)
+
+        elif self.fase_atual == "tutorial":
+
+            self.tutorial.desenhar(self.tela)
 
         elif self.fase_atual == "derrota":
 
