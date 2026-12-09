@@ -13,6 +13,10 @@ class FaseTerrestre:
         self.altura_tela = altura_tela
         self.gerenciador_coletas = gerenciador_coletas
 
+        # Controle da conclusão da missão
+        self.fase_concluida = False
+        self.tempo_vitoria = None
+
         # Carregamento do cenário
         pasta_imagens = Path(__file__).resolve().parent / "assets" / "cenario"
 
@@ -142,6 +146,18 @@ class FaseTerrestre:
         )
 
         self.gerenciador_coletas.atualizar(self.jogador)
+
+        # Verifica se todos os sobreviventes foram resgatados
+        if (
+            self.gerenciador_coletas.obter_contagem("sobrevivente") >= 2
+            and self.tempo_vitoria is None
+        ):
+            self.tempo_vitoria = pygame.time.get_ticks()
+
+        # Aguarda 2 segundos antes de concluir a fase
+        if self.tempo_vitoria is not None:
+            if pygame.time.get_ticks() - self.tempo_vitoria >= 2000:
+                self.fase_concluida = True
 
         # Impede o jogador de sair pelas laterais da tela
         if self.jogador.rect.left < -45:
