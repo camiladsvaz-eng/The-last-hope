@@ -87,36 +87,13 @@ class Jogo:
         self.tutorial = None
 
     def iniciar_coletas_espaciais(self):
-
-        # Adiciona três cristais
-        for _ in range(3):
-
-            x = random.randint(60, self.largura - 60)
-            y = random.randint(-120, 120)
-
-            cristal = Cristal(
-                x,
-                y,
-                velocidade_y=2
+        # Gera entre 3 e 5 coletáveis espaciais aleatórios no início da fase
+        quantidade_inicial = random.randint(3, 5)
+        for _ in range(quantidade_inicial):
+            self.gerenciador_coletas.gerar_coletavel_espacial_aleatorio(
+                y_min=-180,
+                y_max=80
             )
-
-            self.gerenciador_coletas.adicionar_coletavel(cristal)
-
-        # Adiciona duas peças tecnológicas
-        for _ in range(2):
-
-            x = random.randint(60, self.largura - 60)
-            y = random.randint(-120, 120)
-
-            peca = PecaTecnologica(
-                x,
-                y,
-                velocidade_y=2
-            )
-
-            self.gerenciador_coletas.adicionar_coletavel(peca)
-
-    
    
     def reiniciar_partida(self):
 

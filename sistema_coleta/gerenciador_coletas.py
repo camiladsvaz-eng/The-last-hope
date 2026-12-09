@@ -1,13 +1,29 @@
+import random
 import pygame
-from constants import BRANCO, CIANO, AMARELO, VERDE, CINZA_HUD, SCREEN_HEIGHT
+from constants import (
+    BRANCO,
+    CIANO,
+    AMARELO,
+    VERDE,
+    CINZA_HUD,
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+)
+from sistema_coleta.coletaveis import Cristal, PecaTecnologica
 
 
 class GerenciadorColetas:
     """Gerencia os coletáveis da fase atual e preserva a contagem global entre fases."""
 
-    def __init__(self, fase_inicial="espaco", altura_tela=SCREEN_HEIGHT):
+    def __init__(
+        self,
+        fase_inicial="espaco",
+        altura_tela=SCREEN_HEIGHT,
+        largura_tela=SCREEN_WIDTH,
+    ):
         self.fase_atual = fase_inicial
         self.altura_tela = altura_tela
+        self.largura_tela = largura_tela
         self.coletaveis = []
         self.contadores = {
             "cristal": 0,
@@ -17,10 +33,19 @@ class GerenciadorColetas:
         }
         self.fonte = pygame.font.SysFont("arial", 20, bold=True)
 
+        # Controle do spawn aleatório contínuo na fase espacial
+        self.max_coletaveis_espaco = 5
+        self.proximo_spawn_espacial = (
+            pygame.time.get_ticks() + random.randint(2000, 4000)
+        )
+
     def definir_fase(self, nova_fase):
         """Troca a fase atual e limpa os itens da fase anterior, preservando os contadores."""
         self.fase_atual = nova_fase
         self.coletaveis.clear()
+        self.proximo_spawn_espacial = (
+            pygame.time.get_ticks() + random.randint(2000, 4000)
+        )
 
     def adicionar_coletavel(self, coletavel):
         """Adiciona o coletável apenas se ele pertencer à fase atual."""
@@ -28,6 +53,33 @@ class GerenciadorColetas:
             return False
         self.coletaveis.append(coletavel)
         return True
+
+    def gerar_coletavel_espacial_aleatorio(self, y_min=-80, y_max=-30):
+        """Cria um Cristal (65%) ou Peça Tecnológica (35%) em posição e velocidade aleatórias."""
+        if self.fase_atual != "espaco":
+            return False
+
+        x = random.randint(60, self.largura_tela - 60)
+        y = random.randint(y_min, y_max)
+        velocidade_y = random.randint(2, 4)
+
+        if random.random() < 0.65:
+            coletavel = Cristal(x, y, velocidade_y=velocidade_y)
+        else:
+            coletavel = PecaTecnologica(x, y, velocidade_y=velocidade_y)
+
+        return self.adicionar_coletavel(coletavel)
+
+    def atualizar_spawn_espacial(self):
+        """Gera coletáveis espaciais em intervalos aleatórios durante a fase espacial."""
+        if self.fase_atual != "espaco":
+            return
+
+        tempo_atual = pygame.time.get_ticks()
+        if tempo_atual >= self.proximo_spawn_espacial:
+            if len(self.coletaveis) < self.max_coletaveis_espaco:
+                self.gerar_coletavel_espacial_aleatorio()
+            self.proximo_spawn_espacial = tempo_atual + random.randint(2500, 5000)
 
     def desbloquear_sobreviventes(self):
         quantidade_fragmentos = self.contadores["fragmento_resgate"]
@@ -38,16 +90,19 @@ class GerenciadorColetas:
         for coletavel in self.coletaveis:
             if coletavel.tipo == "sobrevivente":
                 coletavel.desbloqueado = quantidade_disponivel > 0
-    
+
     def resetar_tudo(self):
         """Zera coletáveis e contadores (útil ao reiniciar o jogo)."""
         self.coletaveis.clear()
         for chave in self.contadores:
             self.contadores[chave] = 0
+        self.proximo_spawn_espacial = (
+            pygame.time.get_ticks() + random.randint(2000, 4000)
+        )
 
-    
     def atualizar(self, jogador):
-        """Atualiza coletáveis e contabiliza colisões."""
+        """Atualiza coletáveis, controla spawn espacial e contabiliza colisões."""
+        self.atualizar_spawn_espacial()
 
         coletas_realizadas = []
 
@@ -93,14 +148,13 @@ class GerenciadorColetas:
 
                     coletas_realizadas.append(tipo)
 
-        return coletas_realizadas 
-    
+        return coletas_realizadas
+
     def desenhar(self, tela):
         """Desenha todos os coletáveis ativos e o painel de contadores."""
         for item in self.coletaveis:
             item.desenhar(tela)
         self.desenhar_interface(tela)
-
 
     def desenhar_interface(self, tela):
         """Exibe os contadores da fase atual."""
