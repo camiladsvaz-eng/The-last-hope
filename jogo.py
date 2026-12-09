@@ -10,6 +10,7 @@ from fase_espacial.inimigos_espaciais import GerenciadorOndas
 from menu import Menu
 from tela_derrota import TelaDerrota
 from pathlib import Path
+from tela_vitoria import TelaVitoria
 
 class Jogo:
 
@@ -54,6 +55,9 @@ class Jogo:
 
         # Tela de derrota
         self.tela_derrota = TelaDerrota(self.tela)
+
+        # Tela de vitória
+        self.tela_vitoria = TelaVitoria(self.tela)
 
         # Fase espacial
         self.nave = Nave(375, 500)
@@ -172,6 +176,11 @@ class Jogo:
                 if self.tela_derrota.tratar_eventos(evento):
                     self.reiniciar_partida()
 
+            # Eventos da tela de vitória
+            elif self.fase_atual == "vitoria":
+
+                if self.tela_vitoria.tratar_eventos(evento):
+                    self.reiniciar_partida()
 
     def mudar_fase(self):
 
@@ -249,6 +258,11 @@ class Jogo:
 
                 self.fase_atual = "derrota"
 
+            # Verifica se todos os sobreviventes foram resgatados
+            elif self.fase_terrestre.fase_concluida:
+
+                self.fase_atual = "vitoria"
+
     def desenhar(self):
 
         if self.fase_atual == "menu":
@@ -283,6 +297,10 @@ class Jogo:
         elif self.fase_atual == "derrota":
 
             self.tela_derrota.desenhar()
+
+        elif self.fase_atual == "vitoria":
+
+            self.tela_vitoria.desenhar()
 
         pygame.display.flip()
 
