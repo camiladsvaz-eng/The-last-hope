@@ -17,7 +17,9 @@ VIDA_CHEFE = getattr(constants, "VIDA_CHEFE", 28)
 
 
 class ProjetilInimigo:
-    """Proj├®til disparado pelas naves inimigas e pelo chefe espacial."""
+    imagem = None
+
+    """Projétil disparado pelas naves inimigas e pelo chefe espacial."""
 
     def __init__(self, x, y, velocidade_x=0.0, velocidade_y=6.0, dano=1):
         self.pos_x = float(x - 4)
@@ -37,12 +39,16 @@ class ProjetilInimigo:
         return (
             self.rect.top > SCREEN_HEIGHT
             or self.rect.right < 0
-            or self.rect.left > SCREEN_WIDTH
-        )
+            or self.rect.left > SCREEN_WIDTH)
 
     def desenhar(self, tela):
-        pygame.draw.rect(tela, LARANJA, self.rect, border_radius=3)
-
+        if ProjetilInimigo.imagem is not None:
+            posicao = ProjetilInimigo.imagem.get_rect(
+                center=self.rect.center
+            )
+            tela.blit(ProjetilInimigo.imagem, posicao)
+        else:
+            pygame.draw.rect(tela, LARANJA, self.rect, border_radius=3)
 
 class NaveInimiga:
     """Nave inimiga comum da fase espacial."""
@@ -51,8 +57,8 @@ class NaveInimiga:
         self,
         x,
         y,
-        largura=55,
-        altura=48,
+        largura=80,
+        altura=70,
         vida=2,
         velocidade_x=2.2,
         velocidade_y=1.2,
@@ -75,7 +81,10 @@ class NaveInimiga:
 
         if caminho_imagem:
             img = pygame.image.load(caminho_imagem).convert_alpha()
-            self.imagem = pygame.transform.scale(img, (largura, altura))
+
+            self.imagem = pygame.transform.scale(
+                img,
+                (largura + 20, altura + 10))
 
     def atualizar(self, lista_projeteis):
         """Move a nave em zigue-zague e dispara apenas quando est├í vis├¡vel na tela."""
@@ -114,7 +123,8 @@ class NaveInimiga:
 
     def desenhar(self, tela):
         if self.imagem:
-            tela.blit(self.imagem, self.rect)
+            posicao = self.imagem.get_rect(center=self.rect.center)
+            tela.blit(self.imagem, posicao)
         else:
             cor_atual = BRANCO if self.tempo_flash_dano > 0 else self.cor
             pontos = [
@@ -142,8 +152,12 @@ class ChefeEspacial(NaveInimiga):
             velocidade_y=2.2,
             cadencia_tiro=56,
             cor=MAGENTA,
-            caminho_imagem=caminho_imagem,
-        )
+            caminho_imagem=caminho_imagem,)
+
+        if self.imagem is not None:
+            self.imagem = pygame.transform.scale(
+                self.imagem,
+                (largura, altura))
 
         # Retângulo de colisão menor que a imagem
         self.rect_colisao = pygame.Rect(
@@ -268,6 +282,16 @@ class GerenciadorOndas:
         self.total_ondas = total_ondas
         self.fonte_hud = pygame.font.SysFont("arial", 20, bold=True)
         self.fonte_aviso = pygame.font.SysFont("arial", 36, bold=True)
+        
+        # Carrega a imagem do laser vermelho dos inimigos
+        ProjetilInimigo.imagem = pygame.image.load(
+            "fase_espacial/assets/lazer_vermelho.png"
+        ).convert_alpha()
+
+        ProjetilInimigo.imagem = pygame.transform.scale(
+            ProjetilInimigo.imagem,
+            (8, 24))
+        
         self.resetar()
 
     def resetar(self):

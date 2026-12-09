@@ -17,6 +17,14 @@ class Nave:
         self.imagem = pygame.image.load("fase_espacial/assets/nave_teste.png").convert_alpha()
         self.imagem = pygame.transform.scale(self.imagem, (100, 100))
 
+        # Imagem do laser da nave do herói
+        self.imagem_laser = pygame.image.load(
+            "fase_espacial/assets/laser_ciano.png").convert_alpha()
+
+        self.imagem_laser = pygame.transform.scale(
+            self.imagem_laser,
+            (8, 24))
+
     def mover(self, teclas, largura, altura):
         # Movimentação horizontal
         if (teclas[pygame.K_LEFT] or teclas[pygame.K_a]):
@@ -105,4 +113,7 @@ class Nave:
     def desenhar_projeteis(self, tela):
 
         for projetil in self.projeteis:
-            pygame.draw.rect(tela, (255, 140, 0), projetil)
+            posicao = self.imagem_laser.get_rect(
+                center=projetil.center)
+
+            tela.blit(self.imagem_laser, posicao)

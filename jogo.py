@@ -43,6 +43,9 @@ class Jogo:
 
         # Controle das fases
         self.fase_atual = "menu"
+
+        # Controle do tempo de transição para a fase terrestre
+        self.inicio_transicao = None
         
 
         # Tela inicial
@@ -232,9 +235,22 @@ class Jogo:
             if "peca_tecnologica" in coletas:
                 self.nave.ativar_powerup()
 
-            if (self.nave.rect.colliderect(self.planeta1.retangulo)
-                    and self.gerenciador_ondas.chefe_derrotado):
-                self.mudar_fase()
+            # Verifica colisão com o planeta após derrotar o chefe
+            if self.gerenciador_ondas.chefe_derrotado:
+
+                if self.nave.rect.colliderect(self.planeta1.retangulo):
+
+                    # Inicia o temporizador apenas uma vez
+                    if self.inicio_transicao is None:
+                        self.inicio_transicao = pygame.time.get_ticks()
+
+                # Verifica se já passaram 1,5 segundos
+                if self.inicio_transicao is not None:
+
+                    tempo_decorrido = pygame.time.get_ticks() - self.inicio_transicao
+
+                    if tempo_decorrido >= 1500:
+                        self.mudar_fase()
 
         elif self.fase_atual == "terrestre":
 

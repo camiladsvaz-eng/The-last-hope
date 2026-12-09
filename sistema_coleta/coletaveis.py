@@ -78,6 +78,10 @@ class Cristal(Coletavel):
     """Cristal de energia — coletável exclusivo da fase espacial."""
 
     def __init__(self, x, y, velocidade_y=0, caminho_imagem=None):
+        
+        if caminho_imagem is None:
+            caminho_imagem = "fase_espacial/assets/cristal.png"
+        
         super().__init__(
             x=x,
             y=y,
@@ -92,11 +96,19 @@ class Cristal(Coletavel):
             caminho_imagem=caminho_imagem,
         )
 
+
     def desenhar(self, tela):
         if self.coletado:
             return
+        
         if self.imagem:
-            tela.blit(self.imagem, self.rect)
+            imagem_maior = pygame.transform.scale(
+                self.imagem,
+                (self.rect.width * 2, self.rect.height * 2))
+
+            posicao = imagem_maior.get_rect(center=self.rect.center)
+            tela.blit(imagem_maior, posicao)
+
         else:
             cx, cy = self.rect.center
             meio_l = self.rect.width // 2
@@ -114,6 +126,10 @@ class PecaTecnologica(Coletavel):
     """Peça tecnológica — coletável exclusivo da fase espacial."""
 
     def __init__(self, x, y, velocidade_y=0, caminho_imagem=None):
+        
+        if caminho_imagem is None:
+            caminho_imagem = "fase_espacial/assets/peça_tech.png"
+        
         super().__init__(
             x=x,
             y=y,
@@ -127,6 +143,22 @@ class PecaTecnologica(Coletavel):
             desbloqueado=True,
             caminho_imagem=caminho_imagem,
         )
+
+    def desenhar(self, tela):
+        if self.coletado:
+            return
+
+        if self.imagem:
+            imagem_maior = pygame.transform.scale(
+                self.imagem,
+                (self.rect.width * 2, self.rect.height * 2)
+            )
+
+            posicao = imagem_maior.get_rect(center=self.rect.center)
+            tela.blit(imagem_maior, posicao)
+
+        else:
+            pygame.draw.rect(tela, self.cor, self.rect, border_radius=6)
 
 
 class Sobrevivente(Coletavel):
@@ -160,6 +192,7 @@ class Sobrevivente(Coletavel):
 
         if self.imagem:
             tela.blit(self.imagem, self.rect)
+            
         else:
             cabeca_centro = (self.rect.centerx, self.rect.top + 8)
             pygame.draw.circle(tela, cor_atual, cabeca_centro, 7)
