@@ -1,5 +1,6 @@
 import pygame
 
+from ffpyplayer.player import MediaPlayer
 from pathlib import Path
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
 from fase_terrestre.fase_terrestre import FaseTerrestre
@@ -18,6 +19,8 @@ class Jogo:
 
         self.largura = SCREEN_WIDTH
         self.altura = SCREEN_HEIGHT
+        self.rodando = True
+
 
         self.tela = pygame.display.set_mode(
             (self.largura, self.altura)
@@ -51,14 +54,12 @@ class Jogo:
         )
 
         # Controle das fases
-        self.fase_atual = "menu"   
+        self.fase_atual = "abertura"   
 
         # Tela inicial
         self.menu = Menu(self.tela)
         pasta_sons = Path(__file__).resolve().parent / "assets" / "sons"
         self.musica_menu = str(pasta_sons / "menu.mp3")
-        pygame.mixer.music.load(self.musica_menu)
-        pygame.mixer.music.play(-1)
 
         # Tela de derrota
         self.tela_derrota = TelaDerrota(self.tela)
@@ -87,12 +88,137 @@ class Jogo:
 
         # Tutorial
         self.tutorial = None
-   
+
+        # Introdução cinematográfica
+        pasta_assets = Path(__file__).resolve().parent / "assets"
+        self.caminho_intro = str(pasta_assets / "Intro.mp4")
+
+        self.video_player = None
+        self.frame_intro = None
+
+        self.proximo_frame_ms = 0
+
+        # Controle dos vídeos
+        pasta_assets = Path(__file__).resolve().parent / "assets"
+
+        self.caminho_abertura = str(pasta_assets / "Abertura.mp4")
+        self.caminho_intro = str(pasta_assets / "Intro.mp4")
+
+        self.video_player = None
+        self.frame_intro = None
+        self.proximo_frame_ms = 0
+
+        # Inicia a abertura automaticamente
+        self.iniciar_abertura()
+        
     def tocar_musica(self, musica):
 
         pygame.mixer.music.stop()
         pygame.mixer.music.load(musica)
         pygame.mixer.music.play(-1)
+    
+    def iniciar_intro(self):
+
+        print("Iniciando introdução de THE LAST HOPE...")
+
+        self.fase_atual = "intro"
+        self.frame_intro = None
+
+        self.video_player = MediaPlayer(
+            self.caminho_intro,
+            pix_fmt="rgb24"
+        )
+
+        self.proximo_frame_ms = 0
+
+    def iniciar_abertura(self):
+
+        print("Iniciando abertura de THE LAST HOPE...")
+
+        self.fase_atual = "abertura"
+        self.frame_intro = None
+        self.proximo_frame_ms = 0
+
+        self.video_player = MediaPlayer(
+            self.caminho_abertura,
+            pix_fmt="rgb24"
+    )
+
+    def finalizar_abertura(self):
+
+        print("Abertura finalizada!")
+
+        if self.video_player is not None:
+            self.video_player.close_player()
+            self.video_player = None
+
+        self.frame_intro = None
+
+        self.fase_atual = "menu"
+
+        pygame.mixer.music.load(self.musica_menu)
+        pygame.mixer.music.play(-1)
+
+    def atualizar_intro(self):
+
+        if self.video_player is None:
+            return
+
+        agora = pygame.time.get_ticks()
+
+        # Aguarda o momento correto de buscar o próximo quadro
+        if agora < self.proximo_frame_ms:
+            return
+
+        frame, val = self.video_player.get_frame()
+
+        # Verifica se o vídeo terminou
+        if val == "eof":
+
+            if self.fase_atual == "abertura":
+                self.finalizar_abertura()
+            else:
+                self.finalizar_intro()
+
+            return
+
+        # Respeita o intervalo de reprodução informado pelo FFpyPlayer
+        if val is not None:
+            intervalo = max(0, int(val * 1000))
+            self.proximo_frame_ms = agora + intervalo
+
+        # Atualiza a imagem quando houver um novo quadro
+        if frame is not None:
+
+            imagem, tempo = frame
+
+            dados = imagem.to_bytearray()[0]
+
+            self.frame_intro = pygame.image.frombuffer(
+                dados,
+                imagem.get_size(),
+                "RGB"
+            ).copy()
+
+            self.frame_intro = pygame.transform.scale(
+                self.frame_intro,
+                (self.largura, self.altura)
+            )
+
+
+    def finalizar_intro(self):
+
+        print("Introdução finalizada!")
+
+        if self.video_player is not None:
+            self.video_player.close_player()
+            self.video_player = None
+
+        self.frame_intro = None
+
+        self.fase_atual = "espacial"
+        self.tocar_musica(self.musica_espacial)
+
 
     def reiniciar_partida(self):
 
@@ -122,6 +248,7 @@ class Jogo:
         self.fase_terrestre = None
 
         print("Partida reiniciada com sucesso!")
+    
 
     def processar_eventos(self):
 
@@ -140,6 +267,12 @@ class Jogo:
                         self.fase_atual = "menu"
                         self.tutorial = None
                         continue
+                    elif self.fase_atual == "abertura":
+                        self.finalizar_abertura()
+                        continue
+                    elif self.fase_atual == "intro":
+                        self.finalizar_intro()
+                        continue
                     else:
                         self.rodando = False
                         continue
@@ -149,10 +282,10 @@ class Jogo:
 
                 resultado = self.menu.tratar_eventos(evento)
 
+
                 if resultado is True:
                     pygame.mixer.music.stop()
-                    self.fase_atual = "espacial"
-                    self.tocar_musica(self.musica_espacial)
+                    self.iniciar_intro()
 
                 elif resultado == "tutorial":
                     pygame.mixer.music.stop()
@@ -220,8 +353,11 @@ class Jogo:
                 self.altura,
                 self.gerenciador_coletas
             )
-
     def atualizar(self):
+
+        if self.fase_atual in ("abertura", "intro"):
+            self.atualizar_intro()
+            return
 
         if self.fase_atual == "menu":
             return
@@ -229,7 +365,6 @@ class Jogo:
         if self.fase_atual == "tutorial":
             self.tutorial.atualizar()
             return
-
 
         if self.fase_atual == "espacial":
 
@@ -270,6 +405,13 @@ class Jogo:
 
             self.menu.desenhar()
 
+        elif self.fase_atual in ("abertura", "intro"):
+
+            if self.frame_intro is not None:
+                self.tela.blit(self.frame_intro, (0, 0))
+            else:
+                self.tela.fill((0, 0, 0))
+
         elif self.fase_atual == "espacial":
 
             self.fase_espacial.desenhar(self.tela)
@@ -289,6 +431,13 @@ class Jogo:
         elif self.fase_atual == "vitoria":
 
             self.tela_vitoria.desenhar()
+
+        elif self.fase_atual == "intro":
+
+            if self.frame_intro is not None:
+                self.tela.blit(self.frame_intro, (0, 0))
+            else:
+                self.tela.fill((0, 0, 0))
 
         pygame.display.flip()
 
