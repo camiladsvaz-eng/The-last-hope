@@ -32,6 +32,8 @@ class GerenciadorColetas:
             "sobrevivente": 0,
         }
         self.fonte = pygame.font.SysFont("arial", 20, bold=True)
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_coleta = pygame.mixer.Sound(str(pasta_sons / "coletaveis.mp3"))
 
         # Caminho das imagens dos coletáveis espaciais
         self.diretorio_assets = (
@@ -163,6 +165,8 @@ class GerenciadorColetas:
                 continue
 
             if item.verificar_colisao(jogador):
+
+                self.som_coleta.play()
 
                 if item.tipo == "sobrevivente":
                     item.libertar()

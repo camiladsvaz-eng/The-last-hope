@@ -1,5 +1,6 @@
 import pygame
 
+from pathlib import Path
 from constants import SCREEN_WIDTH, SCREEN_HEIGHT, FPS
 from fase_terrestre.fase_terrestre import FaseTerrestre
 from fase_espacial.fase_espacial import FaseEspacial
@@ -29,11 +30,35 @@ class Jogo:
 
         self.rodando = True
 
+        # Carregamento dos sons
+        pasta_sons = Path(__file__).resolve().parent / "assets" / "sons"
+
+        self.musica_espacial = str(pasta_sons / "musica_espacial.mp3")
+        self.musica_terrestre = str(pasta_sons / "musica_terrestre.mp3")
+        pasta_sons = Path(__file__).resolve().parent / "assets" / "sons"
+        self.musica_tutorial = str(pasta_sons / "tutorial.mp3")
+
+        self.som_vitoria = pygame.mixer.Sound(
+            str(pasta_sons / "vitoria.mp3")
+        )
+
+        self.som_derrota = pygame.mixer.Sound(
+            str(pasta_sons / "derrota.mp3")
+        )
+
+        self.som_transicao = pygame.mixer.Sound(
+            str(pasta_sons / "transicao.mp3")
+        )
+
         # Controle das fases
         self.fase_atual = "menu"   
 
         # Tela inicial
         self.menu = Menu(self.tela)
+        pasta_sons = Path(__file__).resolve().parent / "assets" / "sons"
+        self.musica_menu = str(pasta_sons / "menu.mp3")
+        pygame.mixer.music.load(self.musica_menu)
+        pygame.mixer.music.play(-1)
 
         # Tela de derrota
         self.tela_derrota = TelaDerrota(self.tela)
@@ -63,12 +88,19 @@ class Jogo:
         # Tutorial
         self.tutorial = None
    
+    def tocar_musica(self, musica):
+
+        pygame.mixer.music.stop()
+        pygame.mixer.music.load(musica)
+        pygame.mixer.music.play(-1)
+
     def reiniciar_partida(self):
 
         print("Reiniciando THE LAST HOPE...")
 
         # Volta para a fase espacial
         self.fase_atual = "espacial"
+        self.tocar_musica(self.musica_espacial)
 
         # Recria o sistema de coletas
         self.gerenciador_coletas = GerenciadorColetas(
@@ -104,6 +136,7 @@ class Jogo:
             if evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     if self.fase_atual == "tutorial":
+                        pygame.mixer.music.stop()
                         self.fase_atual = "menu"
                         self.tutorial = None
                         continue
@@ -117,14 +150,19 @@ class Jogo:
                 resultado = self.menu.tratar_eventos(evento)
 
                 if resultado is True:
+                    pygame.mixer.music.stop()
                     self.fase_atual = "espacial"
+                    self.tocar_musica(self.musica_espacial)
 
                 elif resultado == "tutorial":
+                    pygame.mixer.music.stop()
                     self.tutorial = Tutorial(
                         self.largura,
                         self.altura
                     )
                     self.fase_atual = "tutorial"
+                    pygame.mixer.music.load(self.musica_tutorial)
+                    pygame.mixer.music.play(-1)
 
             # Eventos do tutorial
             elif self.fase_atual == "tutorial":
@@ -155,6 +193,8 @@ class Jogo:
             print("Iniciando fase terrestre!")
 
             self.fase_atual = "terrestre"
+            self.som_transicao.play()
+            self.tocar_musica(self.musica_terrestre)
 
             # Limpa os coletáveis espaciais
             self.gerenciador_coletas.definir_fase("terrestre")
@@ -183,8 +223,10 @@ class Jogo:
             # Verifica se a energia acabou
             if self.fase_espacial.energia <= 0:
                 self.fase_atual = "derrota"
+                pygame.mixer.music.stop()
+                self.som_derrota.play()
                 return
-
+            
             # Verifica se chegou o momento de mudar de fase
             if self.fase_espacial.transicao_concluida:
                 self.mudar_fase()
@@ -194,15 +236,17 @@ class Jogo:
 
             self.fase_terrestre.atualizar()
 
-            # Verifica se o jogador foi derrotado
             if not self.fase_terrestre.jogador.esta_vivo():
 
                 self.fase_atual = "derrota"
+                pygame.mixer.music.stop()
+                self.som_derrota.play()
 
-            # Verifica se todos os sobreviventes foram resgatados
             elif self.fase_terrestre.fase_concluida:
 
                 self.fase_atual = "vitoria"
+                pygame.mixer.music.stop()
+                self.som_vitoria.play()
 
     def desenhar(self):
 

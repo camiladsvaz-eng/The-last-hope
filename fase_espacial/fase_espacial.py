@@ -45,6 +45,8 @@ class FaseEspacial:
         # Energia do jogador
         self.energia_maxima = 100
         self.energia = self.energia_maxima
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_dano_nave = pygame.mixer.Sound(str(pasta_sons / "dano_nave.mp3"))
 
         self.fonte_energia = pygame.font.SysFont(
             "arial", 16, bold=True
@@ -97,6 +99,8 @@ class FaseEspacial:
         )
 
         # Desconta a energia conforme o dano recebido
+        if dano > 0:
+         self.som_dano_nave.play()
         self.energia -= dano * 5
 
         # Impede que a energia fique negativa

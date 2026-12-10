@@ -35,6 +35,12 @@ class InimigoTerrestre:
             self.largura,
             self.altura
         )
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_morte = pygame.mixer.Sound(str(pasta_sons / "morte_inimigo.mp3")
+        )
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_espada = pygame.mixer.Sound(str(pasta_sons / "espada_inimigo.mp3")
+        )
 
         # Carrega a spritesheet
         caminho_imagem = (
@@ -241,6 +247,7 @@ class InimigoTerrestre:
 
             self.atacando = True
             self.dano_aplicado = False
+            self.som_espada.play()
 
             self.animacao_atual = "atacar"
             self.quadro_atual = 0
@@ -319,6 +326,7 @@ class InimigoTerrestre:
 
             self.atacando = False
             self.morrendo = True
+            self.som_morte.play()
             self.posicao_drop = self.rect.midbottom
 
             self.animacao_atual = "morrer"

@@ -13,6 +13,12 @@ class Jogador(Personagem):
 
         # Estado do ataque
         self.atacando = False
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_espada = pygame.mixer.Sound(str(pasta_sons / "espada.mp3"))
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_pulo = pygame.mixer.Sound(str(pasta_sons / "pulo.mp3"))
+        pasta_sons = Path(__file__).resolve().parent.parent / "assets" / "sons"
+        self.som_dano = pygame.mixer.Sound(str(pasta_sons / "dano_jogador.mp3"))
 
         # Localizacao das imagens
         pasta_imagens = Path(__file__).resolve().parent / "assets" / "jogador"
@@ -48,10 +54,22 @@ class Jogador(Personagem):
     def atacar(self):
         if not self.atacando and self.esta_vivo():
             self.atacando = True
+            self.som_espada.play()
             self.definir_animacao("attack", loop=False)
             return True
 
         return False
+    
+    # Som dano recebido
+    def receber_dano(self, dano):
+        super().receber_dano(dano)
+        self.som_dano.play()
+
+    # Comando de pulo
+    def pular(self):
+        if self.no_chao:
+            super().pular()
+            self.som_pulo.play()
 
     # Colisao exclusiva do jogador com a mascara
     def aplicar_gravidade_mascara(self, mascara, chao):
