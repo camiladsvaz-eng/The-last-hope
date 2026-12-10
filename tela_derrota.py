@@ -28,11 +28,32 @@ class TelaDerrota:
             95
         )
 
+        # Botão menu
+        self.imagem_botao_menu = pygame.image.load(
+            "assets/voltar_menu.png"
+        ).convert_alpha()
+
+        self.imagem_botao_menu = pygame.transform.scale(
+            self.imagem_botao_menu,
+            (325, 95)
+        )
+
+        self.botao_menu = pygame.Rect(
+            375,
+            550,
+            325,
+            95
+        )
+
     def desenhar(self):
 
         self.tela.blit(
             self.imagem_fundo,
             (0, 0)
+        )
+        self.tela.blit(
+            self.imagem_botao_menu,
+            self.botao_menu
         )
 
     def tratar_eventos(self, evento):
@@ -43,5 +64,8 @@ class TelaDerrota:
 
                 if self.botao_reiniciar.collidepoint(evento.pos):
                     return True
+
+                if self.botao_menu.collidepoint(evento.pos):
+                    return "menu"
 
         return False

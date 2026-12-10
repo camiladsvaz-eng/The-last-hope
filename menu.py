@@ -40,7 +40,7 @@ class Menu:
         ).convert_alpha()
 
         self.botao_tutorial = pygame.Rect(
-            420,
+            415,
             540,
             270,
             90

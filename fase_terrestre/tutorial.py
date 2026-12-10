@@ -1,5 +1,8 @@
 
 import pygame
+
+from fase_espacial.nave import Nave
+from fase_espacial.inimigos_espaciais import NaveInimiga
 from pathlib import Path
 from .jogador import Jogador
 from .inimigos_terrestres import InimigoTerrestre
@@ -11,8 +14,64 @@ class Tutorial:
 
         self.largura_tela = largura_tela
         self.altura_tela = altura_tela
+        self.etapa = "espacial"
         self.concluido = False
         self.segundo_inimigo = False
+       
+        # Tutorial espacial
+        pasta_espacial = Path(__file__).resolve().parent.parent / "fase_espacial" / "assets"
+
+        self.fundo_espacial = pygame.image.load(
+            str(pasta_espacial / "plano_de_fundo_espaço.png")
+        ).convert()
+
+        self.fundo_espacial = pygame.transform.scale(
+            self.fundo_espacial,
+            (largura_tela, altura_tela)
+        )
+
+        self.nave = Nave(
+            largura_tela // 2 - 35,
+            altura_tela - 120
+        )
+
+        self.inimigos_espaciais = []
+
+        posicoes = [
+            (largura_tela * 0.15, altura_tela * 0.20),
+            (largura_tela * 0.38, altura_tela * 0.20),
+            (largura_tela * 0.61, altura_tela * 0.20),
+            (largura_tela * 0.84, altura_tela * 0.20)
+        ]
+
+        for x, y in posicoes:
+            inimigo = NaveInimiga(
+                int(x),
+                int(y),
+                vida=2,
+                velocidade_x=0,
+                velocidade_y=0,
+                caminho_imagem="fase_espacial/assets/nave_inimiga.teste.png"
+            )
+
+            self.inimigos_espaciais.append(inimigo)
+
+        # Tela de explicação dos coletáveis
+        caminho_coletaveis = (
+            Path(__file__).resolve().parent
+            / "assets"
+            / "cenario"
+            / "tela_coletaveis.png"
+        )
+
+        self.tela_coletaveis = pygame.image.load(
+            str(caminho_coletaveis)
+        ).convert()
+
+        self.tela_coletaveis = pygame.transform.scale(
+            self.tela_coletaveis,
+            (largura_tela, altura_tela)
+        )
 
         # Carregamento do mapa
         pasta = Path(__file__).resolve().parent / "assets" / "cenario"
@@ -77,6 +136,14 @@ class Tutorial:
 
         if evento.type == pygame.KEYDOWN:
 
+            if self.etapa == "coletaveis":
+                if evento.key == pygame.K_RETURN:
+                    self.etapa = "terrestre"
+                return
+
+            if self.etapa == "espacial":
+                return
+            
             if self.concluido:
                 return
 
@@ -123,7 +190,38 @@ class Tutorial:
 
     # Atualiza os elementos
     def atualizar(self):
+        if self.etapa == "espacial":
 
+            teclas = pygame.key.get_pressed()
+
+            self.nave.mover(
+                teclas,
+                self.largura_tela,
+                self.altura_tela
+            )
+
+            if teclas[pygame.K_SPACE]:
+                self.nave.disparar()
+
+            self.nave.atualizar_projeteis()
+
+            for projetil in self.nave.projeteis[:]:
+
+                for inimigo in self.inimigos_espaciais:
+
+                    if inimigo.vida > 0 and projetil.colliderect(inimigo.rect):
+
+                        inimigo.receber_dano(1)
+                        self.nave.projeteis.remove(projetil)
+                        break
+
+            if all(inimigo.vida <= 0 for inimigo in self.inimigos_espaciais):
+                self.etapa = "coletaveis"
+
+            return
+
+        if self.etapa == "coletaveis":
+            return
         if self.concluido:
             return
 
@@ -179,7 +277,36 @@ class Tutorial:
 
     # Desenha o tutorial
     def desenhar(self, tela):
+        if self.etapa == "espacial":
 
+            tela.blit(self.fundo_espacial, (0, 0))
+
+            self.desenhar_texto(
+                tela,
+                "A / D OU SETAS: MOVIMENTAR",
+                30, 30
+            )
+
+            self.desenhar_texto(
+                tela,
+                "ESPAÇO: ATIRAR",
+                30, 75
+            )
+
+            self.nave.desenhar(tela)
+            self.nave.desenhar_projeteis(tela)
+
+            for inimigo in self.inimigos_espaciais:
+                if inimigo.vida > 0:
+                    inimigo.desenhar(tela)
+
+            return
+
+        if self.etapa == "coletaveis":
+
+            tela.blit(self.tela_coletaveis, (0, 0))
+            return
+        
         tela.blit(self.fundo, (0, 0))
 
         # Instrucoes

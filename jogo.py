@@ -177,13 +177,29 @@ class Jogo:
             # Eventos da tela de derrota
             elif self.fase_atual == "derrota":
 
-                if self.tela_derrota.tratar_eventos(evento):
+                resultado = self.tela_derrota.tratar_eventos(evento)
+
+                if resultado == "menu":
+                    self.reiniciar_partida()
+                    self.fase_atual = "menu"
+                    pygame.mixer.music.load(self.musica_menu)
+                    pygame.mixer.music.play(-1)
+
+                elif resultado is True:
                     self.reiniciar_partida()
 
             # Eventos da tela de vitória
             elif self.fase_atual == "vitoria":
 
-                if self.tela_vitoria.tratar_eventos(evento):
+                resultado = self.tela_vitoria.tratar_eventos(evento)
+
+                if resultado == "menu":
+                    self.reiniciar_partida()
+                    self.fase_atual = "menu"
+                    pygame.mixer.music.load(self.musica_menu)
+                    pygame.mixer.music.play(-1)
+
+                elif resultado is True:
                     self.reiniciar_partida()
 
     def mudar_fase(self):

@@ -23,8 +23,17 @@ class Nave:
         self.imagem = pygame.image.load(
             str(caminho_nave)
         ).convert_alpha()
-        
-        
+
+        #Som tiro
+        caminho_som = (
+            Path(__file__).resolve().parent.parent
+            / "assets"
+            / "sons"
+            / "tiro.mp3"
+        )
+
+        self.som_tiro = pygame.mixer.Sound(str(caminho_som))
+        self.som_tiro.set_volume(0.4)
         self.imagem = pygame.transform.scale(self.imagem, (100, 100))
 
         # Imagem do laser da nave do herói
@@ -97,6 +106,7 @@ class Nave:
                 self.projeteis.append(projetil_central)
 
             self.ultimo_disparo = tempo_atual
+            self.som_tiro.play()
 
     def ativar_powerup(self):
         self.powerup_ate = (
