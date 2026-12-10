@@ -82,10 +82,10 @@ class FaseTerrestre:
 
         # Sobreviventes posicionados sobre plataformas do cenário
         sobrevivente1 = Sobrevivente(
-            400 - 12,
-            419 - 36
+            970 - 12,
+            138 - 36
         )
-
+        
         sobrevivente2 = Sobrevivente(
             722 - 12,
             383 - 36
